@@ -1,0 +1,86 @@
+{
+  "$schema": "https://schema.freqtrade.io/schema.json",
+  "bot_name": "ai-crypto-assistant",
+  "strategy": "AIStrategy",
+  "timeframe": "1m",
+  "trading_mode": "spot",
+  "max_open_trades": 3,
+  "stake_currency": "USD",
+  "stake_amount": 100.0,
+  "fiat_display_currency": "USD",
+  "dry_run": true,
+  "dry_run_wallet": 1000,
+  "cancel_open_orders_on_exit": true,
+  "db_url": "sqlite:///user_data/tradesv3.sqlite",
+  "exchange": {
+    "name": "coinbase",
+    "key": "your_coinbase_api_key",
+    "secret": "your_coinbase_api_secret",
+    "password": "your_coinbase_api_passphrase",
+    "ccxt_config": {
+      "enableRateLimit": true
+    },
+    "ccxt_async_config": {
+      "enableRateLimit": true
+    },
+    "pair_whitelist": [
+      "BTC/USD",
+      "ETH/USD",
+      "XRP/USD",
+      "SOL/USD",
+      "ZEC/USD"
+    ],
+    "pair_blacklist": []
+  },
+  "pairlists": [
+    {
+      "method": "StaticPairList"
+    }
+  ],
+  "order_types": {
+    "entry": "market",
+    "exit": "market",
+    "stoploss": "market",
+    "stoploss_on_exchange": false
+  },
+  "entry_pricing": {
+    "price_side": "other",
+    "use_order_book": false
+  },
+  "exit_pricing": {
+    "price_side": "other",
+    "use_order_book": false
+  },
+  "api_server": {
+    "enabled": true,
+    "listen_ip_address": "127.0.0.1",
+    "listen_port": 8080,
+    "verbosity": "error",
+    "enable_openapi": false,
+    "jwt_secret_key": "change-me",
+    "CORS_origins": [],
+    "username": "freqtrade",
+    "password": "freqtrade"
+  },
+  "initial_state": "running",
+  "internals": {
+    "process_throttle_secs": 5
+  },
+  "logfile": "logs/freqtrade.log",
+  "protections": [
+    {
+      "method": "StoplossGuard",
+      "lookback_period_candles": 120,
+      "trade_limit": 3,
+      "stop_duration_candles": 20,
+      "only_per_pair": false
+    },
+    {
+      "method": "MaxDrawdown",
+      "lookback_period_candles": 240,
+      "trade_limit": 20,
+      "stop_duration_candles": 30,
+      "max_allowed_drawdown": 0.1
+    }
+  ]
+}

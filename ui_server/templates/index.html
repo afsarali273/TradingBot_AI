@@ -1,0 +1,3560 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trading Assistant — Control Center</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <!-- markdown rendering libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@2.4.0/dist/purify.min.js"></script>
+    <!-- syntax highlighting -->
+    <link id="hljs-theme-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/atom-one-dark.min.css" />
+    <link id="hljs-theme-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/atom-one-light.min.css" disabled />
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/common.min.js"></script>
+    <!-- TradingView lightweight-charts -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+    <script>
+      /* apply saved theme before paint to avoid flash */
+      try { document.documentElement.setAttribute('data-theme', localStorage.getItem('tradingbot_theme_v1') || 'dark'); } catch(_) {}
+    </script>
+  </head>
+  <body>
+    <div class="shell">
+
+      <!-- ── Topbar ─────────────────────────────────────────────── -->
+      <header class="topbar">
+        <div class="topbar-brand">
+          <div class="brand-icon">⚡</div>
+          <div>
+            <div class="brand-title">TradingBot AI</div>
+            <div class="brand-sub">Freqtrade · GitHub Copilot</div>
+          </div>
+          <span class="dot-live" title="Live"></span>
+        </div>
+        <div class="topbar-actions">
+          <button id="theme-toggle" class="theme-btn" title="Toggle light/dark mode"><span class="theme-icon">🌙</span> Dark</button>
+          <button id="settings-open" class="btn" style="background:var(--purple);color:#fff;">⚙️ Settings</button>
+          <button id="strategy-open" class="btn" style="background:var(--cyan);color:#fff;">🎯 Strategies</button>
+          <button id="oauth-manage" class="btn ghost">🔑 GitHub OAuth</button>
+          <button id="logs-open" class="btn ghost">📋 Logs</button>
+          <button id="copilot-ping" class="btn">⚡ Test Copilot</button>
+          <span id="oauth-badge" class="status-chip neutral">Unknown</span>
+        </div>
+      </header>
+
+      <!-- ── Main content ──────────────────────────────────────── -->
+      <div class="main-wrap">
+
+        <!-- main content -->
+        <div class="main-content">
+
+          <!-- stat-bar removed — content moved into Portfolio Hero inside analytics panel -->
+
+          <!-- ── Performance Analytics ──────────────────────── -->
+          <div class="panel analytics-panel">
+
+            <!-- Panel header -->
+            <div class="panel-head" style="flex-wrap:wrap;gap:6px;padding-bottom:10px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <h2 style="margin:0;"><span class="ph-icon">📊</span> Performance Analytics</h2>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;">
+                <span style="font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--cyan);padding-right:8px;border-right:1px solid var(--border);">AI Pairs</span>
+                <div id="pairs" class="pair-chips" style="flex-wrap:wrap;"></div>
+                <span id="last-refresh" class="panel-text"></span>
+                <span id="analytics-updated" class="panel-text">—</span>
+                <span id="analytics-active-strategy" class="chip">Strategy: —</span>
+                <span id="analytics-market-regime" class="chip">Regime: —</span>
+                <button id="analytics-refresh-btn" class="btn ghost" onclick="loadAnalytics()">↻ Refresh</button>
+              </div>
+            </div>
+
+            <!-- ── Portfolio Hero ── -->
+            <div class="portfolio-hero">
+              <div class="ph-mode-block">
+                <span class="dot-live" style="width:7px;height:7px;"></span>
+                <span id="mode" class="ph-mode-badge">PAPER</span>
+                <span class="ph-mode-sub">Trading Mode</span>
+              </div>
+              <div class="ph-stat-block">
+                <div class="ph-stat-lbl">Realized P&amp;L</div>
+                <div id="total-pnl-card" class="stat-value">—</div>
+                <div class="ph-stat-sub">closed trades · open pos. at cost</div>
+                <div id="total-pnl" style="display:none;"></div>
+              </div>
+              <div class="ph-stat-block">
+                <div class="ph-stat-lbl">Today&rsquo;s P&amp;L</div>
+                <div id="daily-pnl-card" class="stat-value">—</div>
+                <div class="ph-stat-sub">realized today</div>
+                <div id="daily-pnl" style="display:none;"></div>
+              </div>
+              <div class="ph-stat-block">
+                <div class="ph-stat-lbl">Risk State</div>
+                <div id="risk" class="stat-value cyan">—</div>
+              </div>
+              <div class="ph-stat-block ph-stat-last">
+                <div class="ph-stat-lbl">Copilot Auth</div>
+                <div id="copilot" class="stat-value">—</div>
+              </div>
+            </div>
+
+            <!-- Key metric cards -->
+            <div class="analytics-metrics-row">
+              <div class="an-metric"><div class="stat-label">Win Rate</div><div id="an-win-rate" class="stat-value">—</div><div class="stat-sub" id="an-wl">—</div></div>
+              <div class="an-metric"><div class="stat-label">Closed Trades P&amp;L</div><div id="an-pnl" class="stat-value">—</div><div class="stat-sub" id="an-trips">—</div></div>
+              <div class="an-metric"><div class="stat-label">Profit Factor</div><div id="an-pf" class="stat-value">—</div><div class="stat-sub" id="an-dd">—</div></div>
+              <div class="an-metric"><div class="stat-label">Avg Win / Loss</div><div id="an-avg" class="stat-value" style="font-size:.9rem;">—</div><div class="stat-sub" id="an-open">—</div></div>
+            </div>
+            <!-- Equity mini-chart -->
+            <div style="padding:0 20px 10px;">
+              <div class="paper-section-label" style="margin-bottom:6px;">Equity Curve</div>
+              <canvas id="equity-chart" class="equity-chart" height="80"></canvas>
+            </div>
+            <!-- Round-trips table -->
+            <div id="analytics-trades-area" style="padding:0 20px 14px;">
+              <div class="paper-section-label" style="margin-bottom:6px;">Recent Closed Trades</div>
+              <div class="paper-table-wrap" style="max-height:180px;">
+                <table class="paper-table" id="analytics-trades-table">
+                  <thead><tr><th>Pair</th><th>Strategy</th><th>Regime</th><th>Entry</th><th>Exit</th><th>Qty</th><th>P&amp;L</th><th>%</th><th>Outcome</th><th>Closed</th></tr></thead>
+                  <tbody id="analytics-trades-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <!-- Per-pair stats -->
+            <div id="analytics-pairs-area" style="padding:0 20px 14px;">
+              <div class="paper-section-label" style="margin-bottom:6px;">Per-Pair Performance</div>
+              <div class="paper-table-wrap" style="max-height:150px;">
+                <table class="paper-table" id="analytics-pairs-table">
+                  <thead><tr><th>Pair</th><th>Trades</th><th>Win Rate</th><th>Total P&amp;L</th></tr></thead>
+                  <tbody id="analytics-pairs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="analytics-strategy-area" style="padding:0 20px 14px;">
+              <div class="paper-section-label" style="margin-bottom:6px;">By Strategy</div>
+              <div class="paper-table-wrap" style="max-height:150px;">
+                <table class="paper-table" id="analytics-strategy-table">
+                  <thead><tr><th>Strategy</th><th>Trades</th><th>Win Rate</th><th>Avg P&amp;L</th><th>Total P&amp;L</th></tr></thead>
+                  <tbody id="analytics-strategy-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="analytics-regime-area" style="padding:0 20px 14px;">
+              <div class="paper-section-label" style="margin-bottom:6px;">By Market Regime</div>
+              <div class="paper-table-wrap" style="max-height:150px;">
+                <table class="paper-table" id="analytics-regime-table">
+                  <thead><tr><th>Regime</th><th>Trades</th><th>Win Rate</th><th>Total P&amp;L</th></tr></thead>
+                  <tbody id="analytics-regime-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="analytics-session-area" style="padding:0 20px 14px;">
+              <div class="paper-section-label" style="margin-bottom:6px;">By Session</div>
+              <div class="paper-table-wrap" style="max-height:150px;">
+                <table class="paper-table" id="analytics-session-table">
+                  <thead><tr><th>Session</th><th>Trades</th><th>Win Rate</th><th>Total P&amp;L</th></tr></thead>
+                  <tbody id="analytics-session-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <!-- Evolution suggestions -->
+            <div id="analytics-evolution-area" hidden style="padding:0 20px 16px;">
+              <div class="paper-section-label" style="margin-bottom:8px;">🔄 Adaptive Strategy Evolution</div>
+              <div id="analytics-evolution-content" class="agent-summary-text"></div>
+            </div>
+          </div>
+
+          <!-- Paper Trading + Backtest row -->
+          <div class="layout-trading">
+
+            <!-- Paper Trading Panel -->
+            <div class="panel paper-panel">
+
+              <!-- ── Header ── -->
+              <div class="pt-header">
+                <div class="pt-header-left">
+                  <span class="pt-title-icon">📋</span>
+                  <div>
+                    <div class="pt-title">Paper Trading</div>
+                    <div class="pt-subtitle">Simulated · No real funds</div>
+                  </div>
+                </div>
+                <div class="pt-header-right">
+                  <div class="pt-net-wrap">
+                    <span class="pt-net-label">Portfolio</span>
+                    <span id="paper-net-chip" class="pt-net-value">$10,000.00</span>
+                  </div>
+                  <button id="paper-reset" class="pt-reset-btn" title="Reset portfolio to $10,000">↺ Reset</button>
+                </div>
+              </div>
+
+              <!-- ── Portfolio stats bar ── -->
+              <div class="pt-stats-bar">
+                <div class="pt-stat-card">
+                  <span class="pt-stat-lbl">Cash</span>
+                  <strong id="paper-cash" class="pt-stat-val">-</strong>
+                </div>
+                <div class="pt-stat-card">
+                  <span class="pt-stat-lbl">Invested</span>
+                  <strong id="paper-invested" class="pt-stat-val">-</strong>
+                </div>
+                <div class="pt-stat-card">
+                  <span class="pt-stat-lbl">Mkt Value</span>
+                  <strong id="paper-mktval" class="pt-stat-val">-</strong>
+                </div>
+                <div class="pt-stat-card pt-stat-pnl">
+                  <span class="pt-stat-lbl">Total P&amp;L</span>
+                  <strong id="paper-pnl" class="pt-stat-val">-</strong>
+                </div>
+              </div>
+
+              <!-- ── Order form ── -->
+              <div class="pt-order-section">
+                <div class="pt-order-header">Place Order</div>
+                <div class="pt-order-row">
+                  <div class="pt-field">
+                    <label class="pt-field-lbl">Pair</label>
+                    <select id="paper-pair" class="paper-select pt-select"></select>
+                  </div>
+                  <div class="pt-field">
+                    <label class="pt-field-lbl">Amount (USD)</label>
+                    <input id="paper-amount" class="paper-input pt-amount-input" type="number" min="1" step="1" value="100" placeholder="e.g. 500" />
+                  </div>
+                  <div class="pt-order-btns">
+                    <button id="paper-buy-btn" class="pt-order-btn pt-buy">▲ Buy</button>
+                    <button id="paper-sell-btn" class="pt-order-btn pt-sell">▼ Sell</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ── Positions Tab Bar ── -->
+              <div class="pt-tab-bar">
+                <button class="pt-tab active" id="pt-tab-open" onclick="switchPtTab('open')">
+                  📂 Open <span id="pt-pos-count" class="pt-badge">0</span>
+                </button>
+                <button class="pt-tab" id="pt-tab-closed" onclick="switchPtTab('closed')">
+                  ✅ Closed <span id="pt-closed-count" class="pt-badge">0</span>
+                </button>
+                <button class="pt-tab" id="pt-tab-history" onclick="switchPtTab('history')">
+                  📜 History
+                </button>
+              </div>
+
+              <!-- Open Positions pane -->
+              <div id="pt-pane-open" class="pt-tab-pane">
+                <div id="paper-positions" class="pt-positions-list"></div>
+              </div>
+
+              <!-- Closed Positions pane -->
+              <div id="pt-pane-closed" class="pt-tab-pane" style="display:none">
+                <div class="paper-table-wrap" style="max-height:380px;padding:0 4px;">
+                  <table class="paper-table">
+                    <thead>
+                      <tr><th>Pair</th><th>Type</th><th>Entry</th><th>Exit</th><th>Qty</th><th>P&amp;L</th><th>%</th><th>Reason</th><th>Closed</th></tr>
+                    </thead>
+                    <tbody id="paper-closed-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- History pane -->
+              <div id="pt-pane-history" class="pt-tab-pane" style="display:none">
+                <div class="paper-table-wrap" style="max-height:280px;padding:0 4px;">
+                  <table class="paper-table">
+                    <thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>Qty</th><th>Price</th><th>Value</th><th>P&amp;L</th><th>Note</th></tr></thead>
+                    <tbody id="paper-history"></tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Backtest Panel -->
+            <div class="panel backtest-panel">
+              <div class="panel-head">
+                <h2><span class="ph-icon">🧪</span> Backtest</h2>
+                <span class="panel-text">Historical strategy simulation</span>
+              </div>
+
+              <div class="bt-form">
+                <div class="bt-grid">
+                  <div class="bt-field">
+                    <label class="bt-label">Pair</label>
+                    <select id="bt-pair" class="paper-select"></select>
+                  </div>
+                  <div class="bt-field">
+                    <label class="bt-label">Timeframe</label>
+                    <select id="bt-tf" class="paper-select">
+                      <option value="1h" selected>1h</option>
+                      <option value="4h">4h</option>
+                      <option value="1d">1d</option>
+                    </select>
+                  </div>
+                  <div class="bt-field">
+                    <label class="bt-label">History</label>
+                    <select id="bt-limit" class="paper-select">
+                      <option value="100">100 candles</option>
+                      <option value="200" selected>200 candles</option>
+                      <option value="500">500 candles</option>
+                    </select>
+                  </div>
+                  <div class="bt-field">
+                    <label class="bt-label">Strategy</label>
+                    <select id="bt-strategy" class="paper-select">
+                      <option value="SMA_CROSS">SMA Crossover</option>
+                      <option value="RSI">RSI Bands</option>
+                      <option value="MACD">MACD</option>
+                      <option value="BB">Bollinger Bands</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Strategy params -->
+                <div id="bt-params-sma" class="bt-params">
+                  <div class="bt-params-row">
+                    <span class="bt-label">Fast SMA</span>
+                    <input id="bt-fast" class="paper-input" type="number" value="10" min="2" max="50" style="width:64px;" />
+                    <span class="bt-label" style="margin-left:12px;">Slow SMA</span>
+                    <input id="bt-slow" class="paper-input" type="number" value="30" min="5" max="200" style="width:64px;" />
+                  </div>
+                </div>
+                <div id="bt-params-rsi" class="bt-params hidden">
+                  <div class="bt-params-row">
+                    <span class="bt-label">Period</span>
+                    <input id="bt-rsi-p" class="paper-input" type="number" value="14" min="2" max="50" style="width:56px;" />
+                    <span class="bt-label" style="margin-left:12px;">Oversold</span>
+                    <input id="bt-rsi-low" class="paper-input" type="number" value="30" min="10" max="45" style="width:56px;" />
+                    <span class="bt-label" style="margin-left:12px;">Overbought</span>
+                    <input id="bt-rsi-high" class="paper-input" type="number" value="70" min="55" max="90" style="width:56px;" />
+                  </div>
+                </div>
+                <div id="bt-params-bb" class="bt-params hidden">
+                  <div class="bt-params-row">
+                    <span class="bt-label">BB Period</span>
+                    <input id="bt-bb-p" class="paper-input" type="number" value="20" min="5" max="100" style="width:64px;" />
+                  </div>
+                </div>
+
+                <button id="bt-run" class="btn" style="width:100%;margin-top:10px;">▶ Run Backtest</button>
+              </div>
+
+              <!-- Results -->
+              <div id="bt-results" class="bt-results hidden">
+                <div class="bt-metrics" id="bt-metrics"></div>
+                <div id="bt-equity-wrap" class="bt-equity-wrap"></div>
+                <div class="paper-section-label" style="margin-top:12px;">Trades</div>
+                <div class="paper-table-wrap" style="max-height:200px;">
+                  <table class="paper-table">
+                    <thead><tr><th>Time</th><th>Type</th><th>Price</th><th>Qty</th><th>Value</th><th>P&amp;L</th></tr></thead>
+                    <tbody id="bt-trades"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /layout-trading -->
+
+          <!-- Signals panel -->
+          <div class="panel signals-panel">
+            <div class="panel-head">
+              <div style="display:flex;align-items:center;gap:10px">
+                <h2><span class="ph-icon">🎯</span> Smart Signal Scanner</h2>
+                <span id="signals-scan-count" class="sig-count-badge"></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="signals-at" class="panel-text">Not yet scanned</span>
+                <button id="signals-scan-btn" class="btn sig-scan-btn">⚡ AI Scan</button>
+              </div>
+            </div>
+            <!-- Filter bar -->
+            <div class="sig-filter-bar">
+              <button class="sig-filter-btn active" data-filter="ALL">All</button>
+              <button class="sig-filter-btn" data-filter="BUY">▲ Buy</button>
+              <button class="sig-filter-btn" data-filter="SELL">▼ Sell</button>
+              <span class="sig-filter-note">10+ indicators · 6h multi-timeframe · AI-reviewed</span>
+            </div>
+            <div id="signals-state-bar" class="signals-state-bar hidden">
+              <div class="scan-spinner"></div>
+              <span id="signals-state-msg">Scanning pairs…</span>
+            </div>
+            <div id="signals-cards" class="signals-cards">
+              <p class="signals-empty">Click <strong>⚡ AI Scan</strong> to analyse all pairs with multi-indicator confluence + GitHub Copilot AI review.</p>
+            </div>
+          </div>
+
+          <!-- ── Autonomous Agent ─────────────────────────────── -->
+          <div class="panel agent-panel aa-compact-panel">
+
+            <!-- Status header -->
+            <div class="aa-compact-hd">
+              <div class="aa-compact-left">
+                <span class="aa-hd-icon">🤖</span>
+                <div>
+                  <div class="aa-hd-title">Autonomous Agent</div>
+                  <div class="aa-hd-sub">AI-driven market analysis &amp; trade decisions</div>
+                </div>
+                <span id="agent-status-badge" class="chip agent-chip-idle">IDLE</span>
+              </div>
+              <div class="aa-compact-right">
+                <span id="agent-last-run" class="aa-last-run">Never run</span>
+                <select id="agent-auto-freq" class="aa-freq-select" title="Auto-run frequency">
+                  <option value="60000">Every 1 min</option>
+                  <option value="300000" selected>Every 5 min</option>
+                  <option value="900000">Every 15 min</option>
+                  <option value="1800000">Every 30 min</option>
+                  <option value="3600000">Every 1 hr</option>
+                  <option value="7200000">Every 2 hr</option>
+                </select>
+                <button id="agent-auto-btn" class="aa-auto-btn" title="Toggle auto-run">⏱ Auto: OFF</button>
+                <button id="agent-run-btn" class="aa-run-btn">▶ Run Cycle</button>
+                <button class="aa-detail-btn" onclick="openAgentModal('tab-decisions')">📊 Activity Center</button>
+              </div>
+            </div>
+
+            <!-- Params strip -->
+            <div id="agent-params-row" class="aa-params-strip">
+              <div class="aa-param"><span class="aa-param-lbl">Min Confidence</span><strong id="ap-conf">—</strong></div>
+              <div class="aa-param"><span class="aa-param-lbl">Min R:R</span><strong id="ap-rr">—</strong></div>
+              <div class="aa-param"><span class="aa-param-lbl">Trade Size</span><strong id="ap-size">—</strong></div>
+              <div class="aa-param"><span class="aa-param-lbl">Auto-Execute</span><strong id="ap-exec">—</strong></div>
+              <div class="aa-param"><span class="aa-param-lbl">Min Hold</span><strong id="ap-hold">—</strong></div>
+              <div class="aa-param"><span class="aa-param-lbl">Last Signals</span><strong id="ap-signals">—</strong></div>
+              <div class="aa-param"><span class="aa-param-lbl">Auto Mode</span><strong id="ap-auto-status" style="color:var(--ink-3)">OFF</strong></div>
+              <div class="aa-param"><span class="aa-param-lbl">Next Run</span><strong id="ap-auto-countdown" style="font-family:var(--font-mono)">—</strong></div>
+            </div>
+
+            <!-- Running spinner -->
+            <div id="agent-state-bar" class="aa-spinner-row hidden">
+              <div class="scan-spinner"></div>
+              <span id="agent-state-msg">Running autonomous cycle — analysing market, making decisions…</span>
+            </div>
+
+            <!-- Quick result after run -->
+            <div id="agent-summary-area" class="aa-quick-result hidden">
+              <div id="agent-summary-text" class="aa-quick-result-text"></div>
+              <button class="aa-view-btn" onclick="openAgentModal('tab-decisions')">View Decisions →</button>
+            </div>
+          </div>
+
+          <!-- ── Autonomous Agent Detail Modal ─────────────────── -->
+          <div id="agent-modal" class="aa-modal-overlay hidden" onclick="if(event.target===this)closeAgentModal()">
+            <div class="aa-modal" role="dialog" aria-modal="true">
+
+              <!-- Modal header -->
+              <div class="aa-modal-hd">
+                <div class="aa-modal-hd-left">
+                  <span class="aa-modal-icon">🤖</span>
+                  <div>
+                    <div class="aa-modal-title">Autonomous Agent — Activity Center</div>
+                    <div class="aa-modal-sub">Real-time AI decision tracker</div>
+                  </div>
+                  <span id="agent-modal-badge" class="chip agent-chip-idle">IDLE</span>
+                </div>
+                <button class="aa-modal-close" onclick="closeAgentModal()">✕</button>
+              </div>
+
+              <!-- Tab bar -->
+              <div class="aa-tabs">
+                <button class="aa-tab aa-tab-active" data-tab="tab-decisions" onclick="switchAgentTab(this)">🧠 AI Decisions</button>
+                <button class="aa-tab" data-tab="tab-research" onclick="switchAgentTab(this)">📰 Market Research</button>
+                <button class="aa-tab" data-tab="tab-history" onclick="switchAgentTab(this)">📋 Cycle History</button>
+                <button class="aa-tab" data-tab="tab-settings" onclick="switchAgentTab(this)">⚙️ Settings</button>
+              </div>
+
+              <!-- Modal body -->
+              <div class="aa-modal-body">
+
+                <!-- Decisions tab — shows last 20 cycles -->
+                <div class="aa-tab-pane" id="tab-decisions" style="display:flex;flex-direction:column;overflow:hidden;max-height:100%">
+                  <div class="aa-cycles-toolbar">
+                    <span id="aa-decisions-count" class="aa-cycles-count">Loading…</span>
+                    <button class="aa-refresh-btn" onclick="loadActivityHistory()">&#8635; Refresh</button>
+                  </div>
+                  <div id="aa-decisions-empty" class="aa-no-data hidden">
+                    🤖 No cycles yet — press <strong>Run Cycle</strong> to start the agent.
+                  </div>
+                  <div id="aa-decisions-cycles" class="aa-cycles-list"></div>
+                </div>
+
+                <!-- Research tab — shows last 20 cycles -->
+                <div class="aa-tab-pane hidden" id="tab-research" style="display:flex;flex-direction:column;overflow:hidden;height:100%">
+                  <div class="aa-cycles-toolbar">
+                    <span id="aa-research-count" class="aa-cycles-count">Loading…</span>
+                    <button class="aa-refresh-btn" onclick="loadActivityHistory()">&#8635; Refresh</button>
+                  </div>
+                  <div id="aa-research-empty" class="aa-no-data hidden">
+                    📰 Research data will appear after running a cycle.
+                  </div>
+                  <div id="aa-research-cycles" class="aa-cycles-list"></div>
+                </div>
+
+                <!-- History tab -->
+                <div class="aa-tab-pane hidden" id="tab-history">
+                  <div id="agent-logs-area">
+                    <div id="agent-logs-list" class="aa-history-list"></div>
+                  </div>
+                </div>
+
+                <!-- Settings tab -->
+                <div class="aa-tab-pane hidden" id="tab-settings">
+                  <div style="padding:18px 20px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                      <div class="paper-section-label">⚙️ Agent Parameters</div>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:0.7rem;color:var(--ink-3);">From Strategy:</span>
+                        <span id="ap-strategy-badge" class="chip" style="background:var(--cyan);color:#fff;font-size:0.65rem;padding:2px 8px;">LOADING...</span>
+                      </div>
+                    </div>
+                    
+                    <div style="margin-bottom:16px;padding:12px;background:var(--bg-3);border-radius:6px;border-left:3px solid var(--cyan);">
+                      <div style="font-size:.7rem;font-weight:600;margin-bottom:4px;color:var(--cyan);">ℹ️ Strategy-Driven Parameters</div>
+                      <div style="font-size:.68rem;color:var(--ink-2);line-height:1.5;">
+                        These values are controlled by your active trading strategy. Switch strategies via the <strong>🎯 Strategies</strong> button in the top menu to change these parameters system-wide.
+                      </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;">
+                      <div class="bt-field">
+                        <label class="bt-label">Min Confidence (%)</label>
+                        <input id="ap-set-conf" class="paper-input" type="number" min="10" max="95" step="1" placeholder="45" style="width:80px;" readonly/>
+                        <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Only trade signals above this threshold</div>
+                      </div>
+                      <div class="bt-field">
+                        <label class="bt-label">Min R:R Ratio</label>
+                        <input id="ap-set-rr" class="paper-input" type="number" min="0.1" max="5" step="0.05" placeholder="0.85" style="width:80px;" readonly/>
+                        <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Minimum risk-to-reward ratio required</div>
+                      </div>
+                      <div class="bt-field">
+                        <label class="bt-label">Trade Size (USD)</label>
+                        <input id="ap-set-size" class="paper-input" type="number" min="10" max="5000" step="10" placeholder="500" style="width:90px;" readonly/>
+                        <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Max $ per single trade</div>
+                      </div>
+                      <div class="bt-field">
+                        <label class="bt-label">Min Hold Time (min)</label>
+                        <input id="ap-set-hold" class="paper-input" type="number" min="0" max="1440" step="15" placeholder="120" style="width:80px;" readonly/>
+                        <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Agent won't close a position younger than this. TP/SL still fires instantly.</div>
+                      </div>
+                    </div>
+                    <div style="margin-top:16px;display:flex;gap:10px;align-items:center;">
+                      <button class="btn" onclick="openStrategyModal()" style="background:var(--cyan);color:#fff;">🎯 Change Strategy</button>
+                      <span style="font-size:.7rem;color:var(--ink-3);">Modify these values by switching your active trading strategy</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Global Settings Modal ──────────────────────────────────── -->
+          <div id="settings-modal" class="aa-modal-overlay hidden" onclick="if(event.target===this)closeSettingsModal()">
+            <div class="aa-modal" role="dialog" aria-modal="true" style="max-width:800px;">
+
+              <!-- Modal header -->
+              <div class="aa-modal-hd">
+                <div class="aa-modal-hd-left">
+                  <span class="aa-modal-icon">⚙️</span>
+                  <div>
+                    <div class="aa-modal-title">Global Settings</div>
+                    <div class="aa-modal-sub">Configure AI model, default strategy, and system preferences</div>
+                  </div>
+                </div>
+                <button class="aa-modal-close" onclick="closeSettingsModal()">✕</button>
+              </div>
+
+              <!-- Modal body -->
+              <div class="aa-modal-body">
+                <div style="padding:24px;">
+
+                  <div class="paper-section-label" style="margin-bottom:20px;">🤖 AI Configuration</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px 24px;margin-bottom:32px;">
+                    
+                    <div class="bt-field" style="grid-column:1/-1;">
+                      <label class="bt-label">AI Model</label>
+                      <select id="settings-ai-model" class="paper-input" style="width:100%;">
+                        <option value="anthropic.claude-sonnet-4-20250514">Claude Sonnet 4 (2025-05-14) — Recommended</option>
+                        <option value="anthropic.claude-sonnet-3.7-20250219">Claude Sonnet 3.7 (2025-02-19)</option>
+                        <option value="anthropic.claude-3-5-sonnet-20241022">Claude 3.5 Sonnet (2024-10-22)</option>
+                        <option value="o1">OpenAI o1 — Reasoning model</option>
+                        <option value="o1-mini">OpenAI o1-mini — Faster reasoning</option>
+                        <option value="gpt-4o">GPT-4o — Multimodal</option>
+                        <option value="gpt-4o-mini">GPT-4o Mini — Cost effective</option>
+                        <option value="gpt-4-turbo">GPT-4 Turbo — Legacy</option>
+                      </select>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:4px;">Model used for signal analysis, trade decisions, and research</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Temperature</label>
+                      <input id="settings-temperature" class="paper-input" type="number" min="0" max="1" step="0.1" style="width:100px;"/>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Creative randomness (0=deterministic, 1=creative)</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Max Tokens</label>
+                      <input id="settings-max-tokens" class="paper-input" type="number" min="500" max="8000" step="100" style="width:120px;"/>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Max response length (500-8000)</div>
+                    </div>
+
+                  </div>
+
+                  <div class="paper-section-label" style="margin-bottom:20px;">🎯 Trading Configuration</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px 24px;margin-bottom:32px;">
+                    
+                    <div class="bt-field">
+                      <label class="bt-label">Default Strategy</label>
+                      <select id="settings-default-strategy" class="paper-input" style="width:100%;">
+                        <option value="ultra_scalp">Ultra Scalp (30s-5min)</option>
+                        <option value="tight_scalp">Tight Scalp (5-15min)</option>
+                        <option value="standard_scalp">Standard Scalp (15-60min)</option>
+                        <option value="swing_intraday">Swing Intraday (1-6 hours)</option>
+                        <option value="swing_daily">Swing Daily (4-24 hours)</option>
+                        <option value="stablecoin_arb">Stablecoin Arbitrage</option>
+                        <option value="meme_momentum">Meme Momentum</option>
+                      </select>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Strategy loaded on server start</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Paper Trading Balance (USD)</label>
+                      <input id="settings-initial-cash" class="paper-input" type="number" min="1000" max="1000000" step="1000" style="width:140px;"/>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Starting capital for paper trading</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Max Open Positions</label>
+                      <input id="settings-max-positions" class="paper-input" type="number" min="1" max="20" step="1" style="width:100px;"/>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Maximum concurrent trades</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Risk Per Trade (%)</label>
+                      <input id="settings-risk-pct" class="paper-input" type="number" min="0.5" max="10" step="0.5" style="width:100px;"/>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">% of portfolio per trade</div>
+                    </div>
+
+                  </div>
+
+                  <div class="paper-section-label" style="margin-bottom:20px;">🔧 System Preferences</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px 24px;margin-bottom:32px;">
+                    
+                    <div class="bt-field">
+                      <label class="bt-label">Log Level</label>
+                      <select id="settings-log-level" class="paper-input" style="width:100%;">
+                        <option value="DEBUG">DEBUG — Verbose logging</option>
+                        <option value="INFO">INFO — Standard logging</option>
+                        <option value="WARNING">WARNING — Errors only</option>
+                        <option value="ERROR">ERROR — Critical only</option>
+                      </select>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Console and file log verbosity</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Theme Mode</label>
+                      <select id="settings-theme" class="paper-input" style="width:100%;">
+                        <option value="dark">Dark — Default</option>
+                        <option value="light">Light — Bright mode</option>
+                        <option value="auto">Auto — Follow system</option>
+                      </select>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">UI color scheme preference</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Auto-refresh Interval (sec)</label>
+                      <input id="settings-refresh-interval" class="paper-input" type="number" min="5" max="60" step="5" style="width:100px;"/>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">UI data refresh rate</div>
+                    </div>
+
+                    <div class="bt-field">
+                      <label class="bt-label">Activity History (cycles)</label>
+                      <input id="settings-history-size" class="paper-input" type="number" min="10" max="100" step="5" style="width:100px;"/>
+                      <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Agent activity cycles to show</div>
+                    </div>
+
+                  </div>
+
+                  <div style="padding-top:20px;border-top:1px solid var(--border);display:flex;gap:12px;align-items:center;">
+                    <button class="btn" onclick="saveGlobalSettings()" style="background:var(--purple);color:#fff;">💾 Save Settings</button>
+                    <button class="btn ghost" onclick="loadGlobalSettings()">↻ Reset</button>
+                    <span id="settings-save-msg" style="font-size:.72rem;color:var(--green);opacity:0;transition:opacity .4s;"></span>
+                  </div>
+
+                  <div style="margin-top:16px;padding:12px;background:var(--bg-3);border-radius:6px;border-left:3px solid var(--cyan);">
+                    <div style="font-size:.7rem;font-weight:600;margin-bottom:4px;color:var(--cyan);">ℹ️ Info</div>
+                    <div style="font-size:.68rem;color:var(--ink-2);line-height:1.5;">
+                      Changes are saved to <code>user_data/global_settings.json</code> and apply immediately. Some settings require server restart to take effect.
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Strategy Manager Modal ─────────────────────────────── -->
+          <div id="strategy-modal" class="aa-modal-overlay hidden" onclick="if(event.target===this)closeStrategyModal()">
+            <div class="aa-modal" role="dialog" aria-modal="true" style="max-width:1000px;">
+
+              <!-- Modal header -->
+              <div class="aa-modal-hd">
+                <div class="aa-modal-hd-left">
+                  <span class="aa-modal-icon">🎯</span>
+                  <div>
+                    <div class="aa-modal-title">Strategy Manager</div>
+                    <div class="aa-modal-sub">Switch trading strategies or customize parameters</div>
+                  </div>
+                  <span id="strategy-active-badge" class="chip" style="background:var(--cyan);color:#fff;">LOADING...</span>
+                </div>
+                <button class="aa-modal-close" onclick="closeStrategyModal()">✕</button>
+              </div>
+
+              <!-- Tab bar -->
+              <div class="aa-tabs">
+                <button class="aa-tab aa-tab-active" data-tab="tab-strategies" onclick="switchStrategyTab(this)">🎯 Select Strategy</button>
+                <button class="aa-tab" data-tab="tab-customize" onclick="switchStrategyTab(this)">⚙️ Customize Active</button>
+              </div>
+
+              <!-- Modal body -->
+              <div class="aa-modal-body">
+
+                <!-- Select Strategy tab -->
+                <div class="aa-tab-pane" id="tab-strategies">
+                  <div style="padding:20px;">
+                    <div id="strategy-modal-label" class="paper-section-label" style="margin-bottom:16px;">Choose a fixed strategy or autonomous mode:</div>
+                    <div id="strategy-cards-container" class="strategy-cards-grid">
+                      <!-- Strategy cards will be dynamically inserted here -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Customize Active tab -->
+                <div class="aa-tab-pane hidden" id="tab-customize">
+                  <div style="padding:20px;">
+                    <div class="paper-section-label" style="margin-bottom:16px;">⚙️ Active Strategy Settings</div>
+                    <div id="strategy-config-form">
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;">
+                        
+                        <div class="bt-field">
+                          <label class="bt-label">Take Profit (%)</label>
+                          <input id="strat-tp" class="paper-input" type="number" min="0.05" max="10" step="0.05" style="width:100px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Target profit percentage</div>
+                        </div>
+
+                        <div class="bt-field">
+                          <label class="bt-label">Stop Loss (%)</label>
+                          <input id="strat-sl" class="paper-input" type="number" min="0.05" max="10" step="0.05" style="width:100px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Maximum loss tolerance</div>
+                        </div>
+
+                        <div class="bt-field">
+                          <label class="bt-label">Check Interval (sec)</label>
+                          <input id="strat-interval" class="paper-input" type="number" min="10" max="300" step="5" style="width:100px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">How often to check positions</div>
+                        </div>
+
+                        <div class="bt-field">
+                          <label class="bt-label">Min Confidence (%)</label>
+                          <input id="strat-conf" class="paper-input" type="number" min="0" max="95" step="1" style="width:100px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Signal confidence threshold</div>
+                        </div>
+
+                        <div class="bt-field">
+                          <label class="bt-label">Min R:R Ratio</label>
+                          <input id="strat-rr" class="paper-input" type="number" min="0.1" max="5" step="0.05" style="width:100px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Risk-reward ratio minimum</div>
+                        </div>
+
+                        <div class="bt-field">
+                          <label class="bt-label">Max Trade Size (USD)</label>
+                          <input id="strat-size" class="paper-input" type="number" min="10" max="5000" step="10" style="width:120px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Maximum $ per trade</div>
+                        </div>
+
+                        <div class="bt-field">
+                          <label class="bt-label">Min Hold Time (min)</label>
+                          <input id="strat-hold" class="paper-input" type="number" min="0" max="1440" step="5" style="width:100px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Minimum time before agent can close</div>
+                        </div>
+
+                        <div class="bt-field">
+                          <label class="bt-label">Cycle Interval (min)</label>
+                          <input id="strat-cycle" class="paper-input" type="number" min="1" max="60" step="1" style="width:100px;"/>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Time between agent cycles</div>
+                        </div>
+
+                      </div>
+
+                      <div style="margin-top:20px;">
+                        <div class="bt-field">
+                          <label class="bt-label">Coin Filter</label>
+                          <select id="strat-filter" class="paper-input" style="width:250px;">
+                            <option value="ALL">ALL — Trade any coin</option>
+                            <option value="EXCLUDE_STABLE">EXCLUDE_STABLE — No stablecoins</option>
+                            <option value="STABLE_ONLY">STABLE_ONLY — Stablecoins only</option>
+                            <option value="HIGH_VOLUME_ONLY">HIGH_VOLUME_ONLY — $50M+ volume</option>
+                            <option value="TRENDING_ONLY">TRENDING_ONLY — MCP pipeline</option>
+                            <option value="MEME_ONLY">MEME_ONLY — Meme coins only</option>
+                          </select>
+                          <div style="font-size:.65rem;color:var(--ink-3);margin-top:3px;">Which coins to trade</div>
+                        </div>
+                      </div>
+
+                      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border);display:flex;gap:12px;align-items:center;">
+                        <button class="btn" onclick="saveStrategyCustomization()">💾 Save Changes</button>
+                        <button class="btn ghost" onclick="loadStrategyCustomization()">↻ Reset to Active</button>
+                        <span id="strat-save-msg" style="font-size:.72rem;color:var(--green);opacity:0;transition:opacity .4s;"></span>
+                      </div>
+
+                      <div style="margin-top:16px;padding:12px;background:var(--bg-3);border-radius:6px;border-left:3px solid var(--yellow);">
+                        <div style="font-size:.7rem;font-weight:600;margin-bottom:4px;color:var(--yellow);">⚠️ Important</div>
+                        <div style="font-size:.68rem;color:var(--ink-2);line-height:1.5;">
+                          Changes here modify the JSON file directly. They persist across restarts. To test different parameter sets, use the pre-built strategies instead.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Market Watch -->
+          <div class="panel">
+              <div class="panel-head">
+                <h2><span class="ph-icon">📈</span> Market Watch</h2>
+                <span id="prices-updated" class="panel-text">Updated: -</span>
+              </div>
+              <!-- Watchlist table -->
+              <div class="wl-controls">
+                <span class="wl-controls-label">Change period:</span>
+                <div class="wl-period-bar">
+                  <button class="wl-period-btn" data-hours="1">1h</button>
+                  <button class="wl-period-btn" data-hours="3">3h</button>
+                  <button class="wl-period-btn" data-hours="5">5h</button>
+                  <button class="wl-period-btn active" data-hours="24">24h</button>
+                </div>
+              </div>
+              <div class="wl-header">
+                <span class="wl-col-sym">Symbol</span>
+                <span class="wl-col-r">Last</span>
+                <span class="wl-col-r">Chg <span class="wl-period" id="wl-period-label">24h</span></span>
+                <span class="wl-col-r">Chg% <span class="wl-period" id="wl-period-label2">24h</span></span>
+                <span class="wl-col-act">Trade</span>
+              </div>
+              <div id="market-cards" class="market-cards"></div>
+              <!-- Unified chart panel -->
+              <div class="chart-panel">
+                <div class="chart-panel-head">
+                  <div id="chart-pair-tabs" class="pair-tab-bar"></div>
+                  <div class="chart-tf-bar">
+                    <button class="chart-tf-btn active" data-tf="1h" data-limit="48">2D · 1h</button>
+                    <button class="chart-tf-btn" data-tf="4h" data-limit="42">7D · 4h</button>
+                    <button class="chart-tf-btn" data-tf="1d" data-limit="30">30D · 1d</button>
+                  </div>
+                </div>
+                <div id="chart-candle-wrap" class="chart-candle-wrap"></div>
+                <div id="chart-volume-wrap" class="chart-volume-wrap"></div>
+                <p id="chart-meta" class="chart-meta-bar">Select a pair above to load the chart.</p>
+              </div>
+            </div>
+
+          <!-- ── Live Activity Log Panel ─────────────────────────────────── -->
+          <div class="panel live-log-panel">
+            <div class="panel-head">
+              <span>📋 Live Activity Log</span>
+              <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+                <select id="live-log-source" class="log-select">
+                  <option value="ai_engine">Signal Scanner</option>
+                  <option value="agent_activity">Autonomous Agent</option>
+                  <option value="ai_decisions">Agent Decisions (JSON)</option>
+                  <option value="freqtrade">Freqtrade</option>
+                </select>
+                <span id="live-log-status" class="chip" style="font-size:0.65rem;">● LIVE</span>
+                <button onclick="fetchLiveLog()" class="btn ghost" style="font-size:0.68rem;padding:3px 10px;">↺ Refresh</button>
+              </div>
+            </div>
+            <div id="live-log-wrap" class="live-log-wrap">
+              <pre id="live-log-content" class="live-log-pre">Connecting…</pre>
+            </div>
+          </div>
+
+        </div><!-- /main-content -->
+
+      </div><!-- /main-wrap -->
+
+      <!-- ── Floating Chat FAB ───────────────────────────────────── -->
+      <button id="chat-fab" class="chat-fab" title="AI Assistant" onclick="toggleChatModal()">
+        <span class="chat-fab-icon">💬</span>
+        <span id="chat-fab-badge" class="chat-fab-badge hidden">1</span>
+      </button>
+
+      <!-- ── Chat Modal ──────────────────────────────────────────── -->
+      <div id="chat-modal" class="chat-modal-overlay hidden" onclick="if(event.target===this)closeChatModal()">
+        <div class="chat-modal-box">
+          <header class="chat-head">
+            <div class="chat-head-row1">
+              <h3><span class="chat-icon">✦</span> AI Assistant</h3>
+              <button id="chat-clear" class="btn-clear-chat" title="Clear conversation history">🗑 Clear</button>
+              <button class="chat-modal-close" onclick="closeChatModal()" title="Close">✕</button>
+            </div>
+            <div class="chat-head-actions">
+              <input id="chat-model" class="chat-model" value="gpt-4o" placeholder="model" />
+              <label class="agent-toggle-label" title="Agent mode uses live tools: web search, crypto prices, news, stock quotes">
+                <input type="checkbox" id="chat-agent-mode" checked />
+                🔍 Agent
+              </label>
+              <button id="chat-test-models" class="btn ghost" style="font-size:0.7rem;padding:4px 8px;flex-shrink:0;">Test</button>
+            </div>
+          </header>
+          <div id="chat-messages" class="chat-messages"></div>
+          <form id="chat-form" class="chat-form">
+            <textarea id="chat-input" placeholder="Ask about signals, market context, or strategy…" rows="2"></textarea>
+            <button id="chat-send" class="btn" type="submit" style="align-self:flex-end;">Send</button>
+          </form>
+        </div>
+      </div>
+    </div><!-- /shell -->
+
+    <div id="oauth-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-body">
+        <div class="modal-head">
+          <h3>GitHub Device OAuth</h3>
+          <button id="modal-close" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <p class="panel-text">Authorize once, then the AI chat and Copilot features reuse the token automatically.</p>
+
+        <div class="oauth-grid">
+          <div class="oauth-step">
+            <p class="step-title">Step 1</p>
+            <button id="oauth-start" class="btn">Start Device Flow</button>
+          </div>
+          <div class="oauth-step">
+            <p class="step-title">Step 2</p>
+            <div class="row-actions">
+              <button id="oauth-open" class="btn ghost" disabled>Open Verify Page</button>
+              <button id="oauth-copy" class="btn ghost" disabled>Copy User Code</button>
+            </div>
+          </div>
+          <div class="oauth-step">
+            <p class="step-title">Step 3</p>
+            <div class="row-actions">
+              <button id="oauth-poll" class="btn" disabled>Poll Once</button>
+              <button id="oauth-auto" class="btn ghost" disabled>Start Auto Poll</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-box">
+          <div>
+            <p class="label">User Code</p>
+            <p id="device-code" class="value mono">-</p>
+          </div>
+          <div>
+            <p class="label">Verification URL</p>
+            <p id="verify-url" class="value mono">-</p>
+          </div>
+          <div>
+            <p class="label">Expires In</p>
+            <p id="expires-countdown" class="value">-</p>
+          </div>
+          <div>
+            <p class="label">Poll Interval</p>
+            <p id="poll-interval" class="value">-</p>
+          </div>
+        </div>
+
+        <div class="row-actions">
+          <button id="oauth-check" class="btn ghost">Check Auth</button>
+          <button id="oauth-clear" class="btn danger">Clear Auth</button>
+        </div>
+
+        <p id="oauth-user" class="meta">User: -</p>
+        <pre id="oauth-events" class="log"></pre>
+      </div>
+    </div>
+
+    <div id="logs-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-body">
+        <div class="modal-head">
+          <h3>Logs</h3>
+          <div class="row-actions">
+            <select id="logs-select" class="log-select">
+              <option value="ai_engine">Signal Scanner</option>
+              <option value="agent_activity">Autonomous Agent</option>
+              <option value="ai_decisions">Agent Decisions (JSON)</option>
+              <option value="freqtrade">Freqtrade</option>
+            </select>
+            <button id="logs-refresh" class="btn ghost">Refresh</button>
+            <button id="logs-close" class="icon-btn" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <pre id="logs-content" class="log log-tall">Loading...</pre>
+      </div>
+    </div>
+
+    <script>
+      const state = {
+        deviceCode: null,
+        userCode: null,
+        verificationUri: null,
+        interval: 5,
+        expiresIn: 900,
+        expiresAt: null,
+        nextPollAt: null,
+        autoPolling: false,
+        pollInFlight: false,
+        authEvents: [],
+      };
+      const chatState = {
+        open: true,
+        sending: false,
+        history: [],
+      };
+      const priceState = {
+        tickers: [],
+        updated: null,
+        changePeriod: 24,
+        chartPair: null,
+        chartTf: '1h',
+        chartLimit: 48,
+        mainChart: null,
+        volChart: null,
+        candleSeries: null,
+        volSeries: null,
+      };
+      const logsState = { file: 'ai_engine' };
+      const paperState = { portfolio: null };
+      const btState = { chart: null, series: null };
+
+      const STORAGE_KEY = 'copilot_device_flow_state_v1';
+      const CHAT_STORAGE_KEY = 'copilot_chat_state_v1';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          Object.assign(state, saved || {});
+        } catch (_) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            deviceCode: state.deviceCode,
+            userCode: state.userCode,
+            verificationUri: state.verificationUri,
+            interval: state.interval,
+            expiresIn: state.expiresIn,
+            expiresAt: state.expiresAt,
+            nextPollAt: state.nextPollAt,
+            autoPolling: state.autoPolling,
+            authEvents: state.authEvents,
+          }));
+        } catch (_) {}
+      }
+
+      function loadChatState() {
+        try {
+          const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          chatState.open = saved.open !== false;
+          chatState.history = Array.isArray(saved.history) ? saved.history.slice(-30) : [];
+          let model = saved.model || '';
+          if (model === 'gpt-5-mini') { model = 'gpt-4o'; }
+          if (model) { document.getElementById('chat-model').value = model; }
+          // only disable agent mode if user explicitly turned it off
+          if (saved.agentMode === false) {
+            document.getElementById('chat-agent-mode').checked = false;
+          }
+        } catch (_) {}
+      }
+
+      function saveChatState() {
+        try {
+          localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({
+            open: chatState.open,
+            history: chatState.history.slice(-30),
+            model: document.getElementById('chat-model').value,
+            agentMode: document.getElementById('chat-agent-mode').checked,
+          }));
+        } catch (_) {}
+      }
+
+      async function authAction(payload) {
+        const res = await fetch('/api/copilot/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        return await res.json();
+      }
+
+      function ts() { return new Date().toLocaleTimeString(); }
+      function escapeHtml(text) {
+        return String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      // Configure marked with highlight.js
+      marked.setOptions({
+        highlight: function(code, lang) {
+          try {
+            if (lang && hljs.getLanguage(lang)) {
+              return hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
+            }
+            return hljs.highlightAuto(code).value;
+          } catch (_) { return escapeHtml(code); }
+        },
+        breaks: true,
+        gfm: true,
+      });
+
+      function renderMarkdown(md) {
+        try {
+          const raw = marked.parse(md || '');
+          const clean = DOMPurify.sanitize(raw, { ADD_ATTR: ['class'] });
+          return `<div class="md-prose">${clean}</div>`;
+        } catch (e) {
+          return escapeHtml(md);
+        }
+      }
+
+      function postProcessBubble(bubble) {
+        bubble.querySelectorAll('pre').forEach((pre) => {
+          if (pre.querySelector('.copy-btn')) return; // already added
+          const btn = document.createElement('button');
+          btn.className = 'copy-btn'; btn.textContent = 'Copy';
+          btn.addEventListener('click', () => {
+            const code = pre.querySelector('code');
+            const text = code ? code.innerText : pre.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+              btn.textContent = 'Copied!'; btn.classList.add('copied');
+              setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+            }).catch(() => {});
+          });
+          pre.appendChild(btn);
+        });
+      }
+
+      function pushEvent(msg) {
+        state.authEvents.unshift(`[${ts()}] ${msg}`);
+        state.authEvents = state.authEvents.slice(0, 30);
+        document.getElementById('oauth-events').textContent = state.authEvents.join('\n') || 'No events yet.';
+        saveState();
+      }
+
+      function formatSeconds(total) {
+        const sec = Math.max(0, Math.floor(total));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${m}m ${String(s).padStart(2, '0')}s`;
+      }
+
+      function setBadge(label, tone) {
+        const el = document.getElementById('oauth-badge');
+        el.textContent = label;
+        el.className = `status-chip ${tone}`;
+      }
+
+      function renderOAuthPanel() {
+        document.getElementById('device-code').textContent = state.userCode || '-';
+        document.getElementById('verify-url').textContent = state.verificationUri || '-';
+        document.getElementById('poll-interval').textContent = `${state.interval || '-'} sec`;
+        const now = Date.now();
+        const remaining = state.expiresAt ? Math.max(0, Math.floor((state.expiresAt - now) / 1000)) : null;
+        document.getElementById('expires-countdown').textContent = remaining === null ? '-' : formatSeconds(remaining);
+        const canUseDevice = !!state.deviceCode && (remaining === null || remaining > 0);
+        document.getElementById('oauth-open').disabled = !state.verificationUri;
+        document.getElementById('oauth-copy').disabled = !state.userCode;
+        document.getElementById('oauth-poll').disabled = !canUseDevice || state.pollInFlight;
+        document.getElementById('oauth-auto').disabled = !canUseDevice;
+        document.getElementById('oauth-auto').textContent = state.autoPolling ? 'Stop Auto Poll' : 'Start Auto Poll';
+      }
+
+      async function checkAuthStatus() {
+        const data = await authAction({ action: 'check-auth' });
+        setBadge(data.authenticated ? 'Authenticated' : 'Not Authenticated', data.authenticated ? 'ok' : 'warn');
+        const login = data.user?.login || '-';
+        const scope = data.scope || '-';
+        const copilotToken = data.hasCopilotToken ? 'yes' : 'no';
+        document.getElementById('oauth-user').textContent = `User: ${login} | Scope: ${scope} | Copilot token: ${copilotToken}`;
+      }
+
+      async function startDeviceFlow() {
+        const data = await authAction({ action: 'authenticate' });
+        if (data.error) { pushEvent(`Start failed: ${data.error}`); setBadge('Start Failed', 'err'); return; }
+        state.deviceCode = data.deviceCode || null;
+        state.userCode = data.userCode || null;
+        state.verificationUri = data.verificationUri || null;
+        state.interval = Number(data.interval || 5);
+        state.expiresIn = Number(data.expiresIn || 900);
+        state.expiresAt = Date.now() + state.expiresIn * 1000;
+        state.nextPollAt = Date.now() + state.interval * 1000;
+        state.autoPolling = false;
+        setBadge('Awaiting Verification', 'warn');
+        pushEvent(`Device flow started. Enter code ${state.userCode} at ${state.verificationUri}`);
+        renderOAuthPanel();
+        saveState();
+      }
+
+      async function pollToken() {
+        if (!state.deviceCode || state.pollInFlight) return;
+        state.pollInFlight = true; renderOAuthPanel();
+        try {
+          const data = await authAction({ action: 'poll-token', deviceCode: state.deviceCode, interval: state.interval, expiresIn: state.expiresIn });
+          if (data.success) { state.autoPolling = false; pushEvent('Authentication successful.'); setBadge('Authenticated', 'ok'); await checkAuthStatus(); }
+          else if (data.pending) {
+            if (data.slowDown) { state.interval = Number(state.interval || 5) + 5; pushEvent(`GitHub requested slower polling. Interval ${state.interval}s.`); }
+            else { pushEvent('Authorization pending.'); }
+            setBadge('Awaiting Verification', 'warn');
+          } else {
+            const err = data.error || 'Unknown poll failure'; state.autoPolling = false; pushEvent(`Authentication failed: ${err}`); setBadge('Auth Error', 'err');
+          }
+          state.nextPollAt = Date.now() + state.interval * 1000;
+          renderOAuthPanel(); saveState(); await refreshStatusData();
+        } finally { state.pollInFlight = false; renderOAuthPanel(); }
+      }
+
+      function clearAuthStateLocally() {
+        state.deviceCode = null; state.userCode = null; state.verificationUri = null;
+        state.interval = 5; state.expiresIn = 900; state.expiresAt = null; state.nextPollAt = null; state.autoPolling = false;
+        renderOAuthPanel(); saveState();
+      }
+
+      async function clearAuth() {
+        const data = await authAction({ action: 'clear-auth' });
+        if (data.success) { clearAuthStateLocally(); setBadge('Not Authenticated', 'warn'); pushEvent('Authentication cleared.'); await checkAuthStatus(); }
+      }
+
+      function renderPairs(pairs) {
+        const wrap = document.getElementById('pairs'); wrap.innerHTML = '';
+        if (!pairs || !pairs.length) { wrap.innerHTML = '<span class="chip">No pairs</span>'; return; }
+        pairs.forEach((pair) => { const item = document.createElement('span'); item.className = 'chip'; item.textContent = pair; wrap.appendChild(item); });
+      }
+
+      // ─── Signal State ────────────────────────────────────────────────
+      const signalState = { all: [], filter: 'ALL' };
+
+      function renderSignalCards(signals) {
+        signalState.all = signals || [];
+        _drawSignalCards();
+      }
+
+      function _drawSignalCards() {
+        const wrap = document.getElementById('signals-cards');
+        const list = signalState.filter === 'ALL'
+          ? signalState.all
+          : signalState.all.filter(s => s.side === signalState.filter);
+
+        if (!list.length) {
+          wrap.innerHTML = `<p class="signals-empty">${
+            signalState.all.length ? 'No ' + signalState.filter + ' signals in current scan.' :
+            'Click <strong>⚡ AI Scan</strong> to analyse all pairs with 10+ indicators + AI review.'
+          }</p>`;
+          return;
+        }
+
+        wrap.innerHTML = `<div class="sig-grid">${list.map((s, idx) => {
+          const isBuy  = s.side === 'BUY';
+          const sc     = isBuy ? 'sig-buy' : 'sig-sell';
+          const sideLbl = isBuy ? '▲ BUY' : '▼ SELL';
+          const conf   = Math.round(s.confidence || 0);
+          const confCl = conf >= 70 ? 'conf-high' : conf >= 50 ? 'conf-mid' : 'conf-low';
+          const pair   = s.pair || '';
+          const sym    = pair.split('/')[0];
+          const adj    = s.ai_confidence_adj || 0;
+          const adjHtml = adj !== 0
+            ? `<span class="sc-ai-adj ${adj>0?'pos':'neg'}">${adj>0?'+':''}${adj}</span>`
+            : '';
+
+          // Price ladder: position current price on a bar between SL and TP2
+          const sl   = s.stop_loss   || 0;
+          const tp2  = s.tp2         || 0;
+          const cur  = s.current_price|| 0;
+          const tp1  = s.tp1         || 0;
+          const range = tp2 - sl || 1;
+          const pctCur  = Math.max(0, Math.min(100, ((cur  - sl) / range) * 100)).toFixed(1);
+          const pctTp1  = Math.max(0, Math.min(100, ((tp1  - sl) / range) * 100)).toFixed(1);
+          const ladderColor = isBuy ? 'var(--green)' : 'var(--red)';
+
+          // Indicators — show first 5 then "+N"
+          const inds = [...new Set(s.indicators || [])];
+          const visInds = inds.slice(0, 5).map(t => `<span class="sc-tag">${t}</span>`).join('');
+          const moreInds = inds.length > 5 ? `<span class="sc-tag sc-tag-more">+${inds.length-5}</span>` : '';
+
+          // AI thesis
+          const thesis = (s.ai_thesis || '').trim();
+          const thesisBadge = thesis
+            ? `<div class="sc-thesis">⚡ ${thesis}</div>` : '';
+
+          // Regime
+          const regime = s.market_regime
+            ? `<span class="sc-regime regime-${(s.market_regime||'').toLowerCase()}">${s.market_regime}</span>` : '';
+
+          // Sentiment
+          const sentHtml = s.news_sentiment && s.news_sentiment !== 'NEUTRAL'
+            ? `<span class="sc-sent ${s.news_sentiment==='POSITIVE'?'sc-sent-pos':'sc-sent-neg'}">${s.news_sentiment==='POSITIVE'?'📰+':'📰−'}</span>` : '';
+
+          const reasons = (s.reasons||[]).map(r=>`<li>${r}</li>`).join('');
+
+          return `
+          <div class="sc-card ${sc}" id="sigcard-${idx}">
+            <!-- ── Top bar ── -->
+            <div class="sc-topbar">
+              <div class="sc-coin">
+                <span class="sc-sym">${sym}</span>
+                <span class="sc-pair">${pair}</span>
+              </div>
+              <div class="sc-mid">
+                <span class="sc-pill ${sc}">${sideLbl}</span>
+                ${regime}
+                ${sentHtml}
+              </div>
+              <div class="sc-conf-wrap">
+                <div class="sc-conf-ring ${confCl}">
+                  <svg viewBox="0 0 36 36" class="sc-conf-svg">
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="3.6"/>
+                    <circle cx="18" cy="18" r="15.9" fill="none" class="sc-conf-arc" stroke-width="3.6"
+                      stroke-dasharray="${conf} ${100-conf}" stroke-dashoffset="25" stroke-linecap="round"/>
+                  </svg>
+                  <div class="sc-conf-inner"><span class="sc-conf-num">${conf}</span><span class="sc-conf-unit">%</span></div>
+                </div>
+                ${adjHtml}
+              </div>
+            </div>
+
+            <!-- ── Price mini-ladder ── -->
+            <div class="sc-ladder">
+              <div class="sc-ladder-labels">
+                <span class="sc-lbl-sl">SL <strong>${fmtUSD(sl)}</strong> <em>−${(s.max_loss_pct||0).toFixed(1)}%</em></span>
+                <span class="sc-lbl-cur">Now <strong>${fmtUSD(cur)}</strong></span>
+                <span class="sc-lbl-tp">TP2 <strong>${fmtUSD(tp2)}</strong> <em>+${(s.max_gain_tp2_pct||0).toFixed(1)}%</em></span>
+              </div>
+              <div class="sc-ladder-bar">
+                <div class="sc-ladder-fill" style="left:0;right:${(100-parseFloat(pctCur)).toFixed(1)}%;background:${ladderColor};opacity:.22;"></div>
+                <div class="sc-ladder-cur" style="left:${pctCur}%"></div>
+                <div class="sc-ladder-tp1" style="left:${pctTp1}%" title="TP1 ${fmtUSD(tp1)}"></div>
+              </div>
+              <div class="sc-ladder-sublabels">
+                <span>Entry&nbsp;<strong style="color:var(--cyan)">${fmtUSD(s.entry_low)}–${fmtUSD(s.entry_high)}</strong></span>
+                <span>TP1&nbsp;<strong style="color:var(--green)">${fmtUSD(tp1)}</strong>&nbsp;<em>+${(s.max_gain_tp1_pct||0).toFixed(1)}%</em></span>
+              </div>
+            </div>
+
+            <!-- ── Stat chips row ── -->
+            <div class="sc-stats">
+              <span class="sc-stat"><span class="sc-stat-lbl">R:R</span><span class="sc-stat-val rr-val">${(s.rr_ratio||0).toFixed(2)}×</span></span>
+              <span class="sc-stat"><span class="sc-stat-lbl">Hold</span><span class="sc-stat-val">${s.hold_time||'?'}</span></span>
+              <span class="sc-stat"><span class="sc-stat-lbl">ADX</span><span class="sc-stat-val">${(s.adx||0).toFixed(0)}</span></span>
+              <span class="sc-stat"><span class="sc-stat-lbl">Vol</span><span class="sc-stat-val">${(s.volume_ratio||0).toFixed(2)}×</span></span>
+              <span class="sc-stat"><span class="sc-stat-lbl">Score</span><span class="sc-stat-val" style="color:var(--cyan)">${(s.signal_score||0).toFixed(1)}</span></span>
+              <span class="sc-stat"><span class="sc-stat-lbl">ATR</span><span class="sc-stat-val">${(s.atr_pct||0).toFixed(2)}%</span></span>
+            </div>
+
+            <!-- ── Indicator tags ── -->
+            <div class="sc-tags">${visInds}${moreInds}</div>
+
+            <!-- ── AI thesis (collapsible) ── -->
+            ${thesisBadge}
+
+            <!-- ── Reasons (collapsed by default) ── -->
+            ${reasons ? `
+            <details class="sc-reasons-details">
+              <summary class="sc-reasons-toggle">📋 ${(s.reasons||[]).length} confluence reasons</summary>
+              <ul class="sc-reasons">${reasons}</ul>
+            </details>` : ''}
+
+            <!-- ── Action footer ── -->
+            <div class="sc-footer">
+              <button class="sc-btn sc-btn-ai" onclick="analyzeSignal(${idx})">🤖 Deep AI</button>
+              <button class="sc-btn sc-btn-trade ${sc}" onclick="prefillPaperOrder('${pair}','${isBuy?'BUY':'SELL'}')">
+                ${isBuy ? '▲ Paper Buy' : '▼ Paper Sell'}
+              </button>
+            </div>
+
+            <!-- ── AI deep expand ── -->
+            <div class="sig-ai-expand" id="ai-expand-${idx}" style="display:none;"></div>
+          </div>`;
+        }).join('')}</div>`;
+
+        document.querySelectorAll('.sig-filter-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.filter === signalState.filter);
+        });
+      }
+
+      async function analyzeSignal(idx) {
+        const list = signalState.filter === 'ALL'
+          ? signalState.all
+          : signalState.all.filter(s => s.side === signalState.filter);
+        const sig = list[idx];
+        const expandEl = document.getElementById(`ai-expand-${idx}`);
+        if (!expandEl) return;
+        if (expandEl.style.display === 'block') { expandEl.style.display = 'none'; return; }
+        expandEl.style.display = 'block';
+        expandEl.innerHTML = '<div class="sig-ai-loading"><div class="scan-spinner"></div> Getting AI analysis…</div>';
+        try {
+          const res = await fetch('/api/ai/analyze-signal', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ signal: sig }),
+          });
+          const d = await res.json();
+          const verdictClass = (d.verdict||'').toLowerCase().replace(/ /g,'-');
+          const srcBadge = d.source === 'ai'
+            ? '<span class="sai-source ai-src">⚡ GitHub Copilot</span>'
+            : '<span class="sai-source heuristic-src">📐 Rule-based Analysis</span>';
+          expandEl.innerHTML = `
+            <div class="sig-ai-deep">
+              <div class="sai-top-row">
+                ${d.verdict ? `<div class="sig-verdict sig-verdict-${verdictClass}">🔮 ${d.verdict}</div>` : ''}
+                ${srcBadge}
+              </div>
+              ${d.analysis  ? `<div class="sai-section"><div class="sai-label">Analysis</div><div class="sai-text">${d.analysis}</div></div>` : ''}
+              ${d.risks     ? `<div class="sai-section"><div class="sai-label">⚠ Risks</div><div class="sai-text">${d.risks}</div></div>` : ''}
+              ${d.execution_tips ? `<div class="sai-section"><div class="sai-label">💡 Execution Tips</div><div class="sai-text">${d.execution_tips}</div></div>` : ''}
+            </div>`;
+        } catch(e) {
+          expandEl.innerHTML = '<div class="sig-ai-loading" style="color:var(--red)">AI analysis failed. Check server logs.</div>';
+        }
+      }
+
+      function prefillPaperOrder(pair, side) {
+        // Helper: ensure pair is in both dropdowns, select it, then act
+        function _applyPrefill() {
+          _fillPairSelects(
+            (priceState.tickers || []).map(t => t.pair),
+            pair
+          );
+          // Also highlight bt-pair for backtest convenience
+          const btSel = document.getElementById('bt-pair');
+          if (btSel) btSel.value = pair;
+
+          // Scroll paper panel into view
+          const panel = document.querySelector('.paper-panel');
+          if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+          // Flash the matching buy/sell button
+          const btnId = side === 'BUY' ? 'paper-buy-btn' : 'paper-sell-btn';
+          const btn = document.getElementById(btnId);
+          if (btn) {
+            setTimeout(() => {
+              btn.focus();
+              btn.style.outline = '2px solid ' + (side === 'BUY' ? 'var(--green)' : 'var(--red)');
+              btn.style.boxShadow = '0 0 10px ' + (side === 'BUY' ? 'rgba(0,232,121,0.5)' : 'rgba(255,77,106,0.5)');
+              setTimeout(() => { btn.style.outline = ''; btn.style.boxShadow = ''; }, 2000);
+            }, 400);
+          }
+        }
+
+        // If dropdowns not yet populated, fetch pairs first
+        const paperSel = document.getElementById('paper-pair');
+        if (!paperSel || paperSel.options.length === 0) {
+          fetch('/api/pairs').then(r => r.json()).then(d => {
+            _fillPairSelects(d.pairs || [], pair);
+            _applyPrefill();
+          }).catch(_applyPrefill);
+        } else {
+          _applyPrefill();
+        }
+      }
+
+      async function scanSignals() {
+        const btn = document.getElementById('signals-scan-btn');
+        const bar = document.getElementById('signals-state-bar');
+        const msg = document.getElementById('signals-state-msg');
+        if (btn) btn.disabled = true;
+        if (bar) bar.classList.remove('hidden');
+        if (msg) msg.textContent = 'Running 10-indicator analysis + AI review of all pairs…';
+        try {
+          const res = await fetch('/api/signals/scan');
+          const data = await res.json();
+          const ts = new Date().toLocaleTimeString();
+          const cnt = (data.signals || []).length;
+          document.getElementById('signals-at').textContent = `${cnt} setup${cnt!==1?'s':''} · ${ts}`;
+          document.getElementById('signals-scan-count').textContent = `Scanned ${data.scanned||0} pairs`;
+          if (msg) msg.textContent = `✓ ${cnt} setup${cnt!==1?'s':''} found · ${data.scanned||0} pairs scanned`;
+          setTimeout(() => { if (bar) bar.classList.add('hidden'); }, 3000);
+          renderSignalCards(data.signals || []);
+          // sync agent panel badge
+          const apSig = document.getElementById('ap-signals');
+          if (apSig) apSig.textContent = `${cnt} / ${data.scanned||0}`;
+        } catch(e) {
+          if (msg) msg.textContent = '✗ Scan failed — check server logs';
+          setTimeout(() => { if (bar) bar.classList.add('hidden'); }, 4000);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      // Load cached signals from last scan (instant — no re-scan)
+      async function loadLatestSignals() {
+        // first try to populate from localStorage so a refresh is instant
+        let fromCache = false;
+        try {
+          const cache = localStorage.getItem('signals_cache');
+          if (cache) {
+            const data = JSON.parse(cache);
+            const sigs = data.signals || [];
+            if (sigs.length) {
+              renderSignalCards(sigs);
+              const cnt = sigs.length;
+              const ts = data.generated_at
+                ? new Date(data.generated_at).toLocaleTimeString()
+                : '—';
+              document.getElementById('signals-at').textContent =
+                `${cnt} setup${cnt!==1?'s':''} · ${ts} (cached)`;
+              document.getElementById('signals-scan-count').textContent =
+                `Scanned ${data.scanned||0} pairs`;
+              const apSig = document.getElementById('ap-signals');
+              if (apSig) apSig.textContent = `${cnt} / ${data.scanned||0}`;
+              fromCache = true;
+            }
+          }
+        } catch(_) {}
+        if (fromCache) return;
+
+        try {
+          const data = await fetch('/api/signals/latest').then(r => r.json());
+          const sigs = data.signals || [];
+          if (!sigs.length) return; // nothing cached yet
+          renderSignalCards(sigs);
+          const cnt = sigs.length;
+          const ts = data.generated_at
+            ? new Date(data.generated_at).toLocaleTimeString()
+            : '—';
+          document.getElementById('signals-at').textContent =
+            `${cnt} setup${cnt!==1?'s':''} · ${ts} (cached)`;
+          document.getElementById('signals-scan-count').textContent =
+            `Scanned ${data.scanned||0} pairs`;
+          const apSig = document.getElementById('ap-signals');
+          if (apSig) apSig.textContent = `${cnt} / ${data.scanned||0}`;
+          try { localStorage.setItem('signals_cache', JSON.stringify(data)); } catch(_) {}
+        } catch(_) { /* silently ignore — server may not be up yet */ }
+      }
+
+      // Legacy stub (kept for refreshStatusData compat)
+      function renderSignals(signals) { /* replaced by scanSignals + renderSignalCards */ }
+
+      async function refreshStatusData() {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const modeVal = (data.mode || '-').toUpperCase();
+        const riskVal = data.risk_limits_hit ? 'LIMIT HIT' : 'ACTIVE';
+        const copilotVal = data.copilot_oauth_connected ? 'CONNECTED' : 'NOT CONNECTED';
+        // stat bar
+        document.getElementById('mode').textContent = modeVal;
+        document.getElementById('risk').textContent = riskVal;
+        document.getElementById('copilot').textContent = copilotVal;
+        // cards
+        const modeCard = document.getElementById('mode-card'); if (modeCard) modeCard.textContent = modeVal;
+        const riskCard = document.getElementById('risk-card'); if (riskCard) riskCard.textContent = riskVal;
+        const copCard = document.getElementById('copilot-card'); if (copCard) copCard.textContent = copilotVal;
+        // Daily PnL — paper realized baseline (overwritten by live portfolio when it loads)
+        _applyDailyPnlFromStatus(data);
+        document.getElementById('signals-at').textContent = `Generated: ${data.signals_generated_at || '-'}`;
+        document.getElementById('decisions').textContent = JSON.stringify(data.recent_ai_decisions || [], null, 2);
+        const lr1 = document.getElementById('last-refresh'); if (lr1) lr1.textContent = `Last refresh: ${new Date().toLocaleTimeString()}`;
+        renderPairs(data.pairs || []); renderSignals(data.signals || []);
+      }
+
+      async function refreshPrices() {
+        const res = await fetch(`/api/market/prices?period=${priceState.changePeriod}`);
+        const data = await res.json();
+        priceState.tickers = data.tickers || [];
+        priceState.updated = new Date();
+        renderPrices();
+        // Auto-load first pair if none selected
+        if (!priceState.chartPair && priceState.tickers.length) {
+          switchChartPair(priceState.tickers[0].pair);
+        }
+      }
+
+      const WL_BADGE_COLORS = {
+        BTC:'#F7931A', ETH:'#627EEA', SOL:'#9945FF', ADA:'#0033AD',
+        AVAX:'#E84142', LINK:'#2A5ADA', DOT:'#E6007A', MATIC:'#8247E5',
+        POL:'#8247E5', DOGE:'#C3A634', XRP:'#346AA9', LTC:'#838383',
+        ATOM:'#2E3148', UNI:'#FF007A', AAVE:'#B6509E', ARB:'#28A0F0',
+      };
+      function wlBadgeColor(sym) {
+        const s = sym.replace('/USD','').toUpperCase();
+        return WL_BADGE_COLORS[s] || '#00b4cc';
+      }
+      function wlInitials(sym) {
+        const s = sym.replace('/USD','').replace('/USDT','').toUpperCase();
+        return s.length > 4 ? s.slice(0,4) : s;
+      }
+
+      function renderPrices() {
+        const wrap = document.getElementById('market-cards');
+        wrap.innerHTML = '';
+        document.getElementById('prices-updated').textContent =
+          priceState.updated ? `Updated: ${priceState.updated.toLocaleTimeString()}` : 'Updated: -';
+        if (!priceState.tickers.length) { wrap.innerHTML = '<div class="chip">No tickers</div>'; return; }
+        // Pair tabs in chart panel
+        const tabBar = document.getElementById('chart-pair-tabs');
+        tabBar.innerHTML = '';
+        priceState.tickers.forEach((t) => {
+          const change = Number(t.change || 0);
+          const price = Number(t.price || 0);
+          const tone = change > 0 ? 'pos' : change < 0 ? 'neg' : 'flat';
+          const chgSign = change > 0 ? '+' : '';
+          // Absolute price change (approx from % and current price)
+          const chgAbs = price && change ? (price / (1 + change / 100)) * (change / 100) : 0;
+          const chgAbsStr = chgAbs ? chgSign + chgAbs.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4}) : '0.00';
+          const chgPctStr = change ? chgSign + change.toFixed(2) + '%' : '0.00%';
+          const priceStr = price ? price.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:6}) : '-';
+          const color = wlBadgeColor(t.pair);
+          const init = wlInitials(t.pair);
+          const baseSym = (t.pair || '').replace('/USD','').replace('/USDT','');
+          // Row
+          const el = document.createElement('div');
+          el.className = 'market-card' + (t.pair === priceState.chartPair ? ' active-pair' : '');
+          el.title = `Click to chart ${t.pair}`;
+          el.innerHTML =
+            `<div class="wl-symbol"><div class="wl-badge" style="background:${color}">${init}</div><div class="wl-sym-info"><span class="wl-sym-name">${baseSym}</span><span class="wl-sym-sub">${t.pair}</span></div></div>` +
+            `<span class="wl-price">${priceStr}</span>` +
+            `<span class="wl-chg ${tone}">${chgAbsStr}</span>` +
+            `<span class="wl-chgpct ${tone}">${chgPctStr}</span>` +
+            `<span class="wl-actions"><button class="wl-btn-buy" onclick="marketOrder('${t.pair}','buy');event.stopPropagation();">Buy</button><button class="wl-btn-sell" onclick="marketOrder('${t.pair}','sell');event.stopPropagation();">Short</button></span>`;
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('.wl-actions')) return;
+            switchChartPair(t.pair);
+          });
+          el.style.cursor = 'pointer';
+          wrap.appendChild(el);
+          // Tab button
+          const tab = document.createElement('button');
+          tab.className = 'pair-tab-btn' + (t.pair === priceState.chartPair ? ' active' : '');
+          tab.textContent = baseSym;
+          tab.addEventListener('click', () => switchChartPair(t.pair));
+          tabBar.appendChild(tab);
+        });
+      }
+
+      function lwTheme() {
+        const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+        return {
+          layout: { background: { color: 'transparent' }, textColor: isDark ? '#8aa3c0' : '#4a6080' },
+          grid: { vertLines: { color: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)' }, horzLines: { color: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)' } },
+          crosshair: { mode: 1 },
+          rightPriceScale: { borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)' },
+          timeScale: { borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)', timeVisible: true, secondsVisible: false },
+        };
+      }
+
+      function initChartInstances() {
+        // Destroy old
+        if (priceState.mainChart) { try { priceState.mainChart.remove(); } catch(_) {} priceState.mainChart = null; }
+        if (priceState.volChart) { try { priceState.volChart.remove(); } catch(_) {} priceState.volChart = null; }
+        const cc = document.getElementById('chart-candle-wrap');
+        const vc = document.getElementById('chart-volume-wrap');
+        cc.innerHTML = ''; vc.innerHTML = '';
+        // Candlestick
+        const mainChart = LightweightCharts.createChart(cc, { width: cc.clientWidth, height: 340, ...lwTheme() });
+        const candleSeries = mainChart.addCandlestickSeries({
+          upColor: '#00e879', downColor: '#ff4d6a',
+          borderUpColor: '#00e879', borderDownColor: '#ff4d6a',
+          wickUpColor: '#00e879', wickDownColor: '#ff4d6a',
+        });
+        mainChart.timeScale().fitContent();
+        // Volume
+        const volChart = LightweightCharts.createChart(vc, {
+          width: vc.clientWidth, height: 90, ...lwTheme(),
+          rightPriceScale: { scaleMargins: { top: 0.1, bottom: 0 } },
+          timeScale: { visible: false },
+        });
+        const volSeries = volChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
+        // Sync crosshair
+        mainChart.subscribeCrosshairMove(p => { if (p.time) volChart.setCrosshairPosition(0, p.time, volSeries); });
+        // Resize observers
+        new ResizeObserver(() => { mainChart.resize(cc.clientWidth, 340); }).observe(cc);
+        new ResizeObserver(() => { volChart.resize(vc.clientWidth, 90); }).observe(vc);
+        priceState.mainChart = mainChart;
+        priceState.volChart = volChart;
+        priceState.candleSeries = candleSeries;
+        priceState.volSeries = volSeries;
+      }
+
+      async function switchChartPair(pair, tf, limit) {
+        tf = tf || priceState.chartTf || '1h';
+        limit = limit || priceState.chartLimit || 48;
+        priceState.chartPair = pair;
+        priceState.chartTf = tf;
+        priceState.chartLimit = limit;
+        // Update active states on both tiles and tabs
+        document.querySelectorAll('.market-card').forEach(c => c.classList.toggle('active-pair', c.querySelector('.pair')?.textContent === pair));
+        document.querySelectorAll('.pair-tab-btn').forEach(b => b.classList.toggle('active', b.textContent === pair.replace('/USD', '')));
+        document.querySelectorAll('.chart-tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === tf));
+        const meta = document.getElementById('chart-meta');
+        meta.textContent = `Loading ${pair} (${tf})…`;
+        // Init chart instances if needed
+        if (!priceState.mainChart) initChartInstances();
+        try {
+          const res = await fetch(`/api/market/candles?pair=${encodeURIComponent(pair)}&timeframe=${tf}&limit=${limit}`);
+          const data = await res.json();
+          if (data.error || !data.candles.length) { meta.textContent = data.error || 'No data.'; return; }
+          const candles = data.candles;
+          priceState.candleSeries.setData(candles);
+          priceState.volSeries.setData(candles.map(c => ({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(0,232,121,0.55)' : 'rgba(255,77,106,0.55)' })));
+          priceState.mainChart.timeScale().fitContent();
+          priceState.volChart.timeScale().fitContent();
+          const first = candles[0], last = candles[candles.length - 1];
+          const pct = ((last.close - first.open) / first.open * 100);
+          const arrow = pct >= 0 ? '▲' : '▼';
+          const hi = Math.max(...candles.map(c => c.high));
+          const lo = Math.min(...candles.map(c => c.low));
+          meta.textContent = `${pair}  ·  ${candles.length} candles  ·  O: ${first.open.toLocaleString(undefined,{maximumFractionDigits:4})}  H: ${hi.toLocaleString(undefined,{maximumFractionDigits:4})}  L: ${lo.toLocaleString(undefined,{maximumFractionDigits:4})}  C: ${last.close.toLocaleString(undefined,{maximumFractionDigits:4})}  ·  Period: ${arrow}${Math.abs(pct).toFixed(2)}%`;
+        } catch(e) {
+          meta.textContent = `Error: ${e.message}`;
+        }
+      }
+
+      async function testCopilot() {
+        const res = await fetch('/api/copilot/ping');
+        const data = await res.json();
+        if (data.ok) pushEvent('Copilot API ping successful.'); else pushEvent(`Copilot API ping failed: ${data.error || data.status}`);
+      }
+
+      function renderChatLayout() {
+        // Sync modal visibility to chatState.open
+        const modal = document.getElementById('chat-modal');
+        if (modal) modal.classList.toggle('hidden', !chatState.open);
+      }
+
+      function toggleChatModal() {
+        chatState.open = !chatState.open;
+        renderChatLayout();
+        saveChatState();
+        if (chatState.open) {
+          setTimeout(() => {
+            const input = document.getElementById('chat-input');
+            if (input) input.focus();
+            scrollChatToBottom();
+          }, 80);
+        }
+      }
+
+      function closeChatModal() {
+        chatState.open = false;
+        renderChatLayout();
+        saveChatState();
+      }
+
+      function scrollChatToBottom() {
+        const wrap = document.getElementById('chat-messages');
+        wrap.scrollTop = wrap.scrollHeight;
+        const input = document.getElementById('chat-input');
+        if (input) input.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+
+      function addChatBubble(role, content, isStreaming = false) {
+        const wrap = document.getElementById('chat-messages');
+        const row = document.createElement('div'); row.className = `chat-row ${role}`;
+        const bubble = document.createElement('div'); bubble.className = `chat-bubble ${role} ${isStreaming ? 'streaming' : ''}`;
+        if (role === 'assistant') {
+          bubble.innerHTML = renderMarkdown(content);
+          postProcessBubble(bubble);
+        } else {
+          bubble.innerHTML = escapeHtml(content).replace(/\n/g, '<br/>');
+        }
+        row.appendChild(bubble); wrap.appendChild(row); scrollChatToBottom(); return bubble;
+      }
+
+      function renderChatHistory() {
+        const wrap = document.getElementById('chat-messages'); wrap.innerHTML = '';
+        if (!chatState.history.length) { addChatBubble('assistant', 'Hi. I can answer questions and explain signals from this dashboard.'); return; }
+        chatState.history.forEach((m) => addChatBubble(m.role, m.content));
+      }
+
+      async function testModels() {
+        const res = await fetch('/api/copilot/models/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+        const data = await res.json();
+        if (data.best) {
+          document.getElementById('chat-model').value = data.best;
+          saveChatState();
+          addChatBubble('assistant', `Best working model set to ${data.best}`);
+        } else {
+          addChatBubble('assistant', 'No working model found for this token.');
+        }
+      }
+
+      async function readSSEStream(response, onEvent) {
+        const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true });
+          while (buffer.includes('\n\n')) {
+            const idx = buffer.indexOf('\n\n'); const rawEvent = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
+            let eventName = 'message'; let data = '';
+            rawEvent.split('\n').forEach((line) => { if (line.startsWith('event:')) eventName = line.slice(6).trim(); if (line.startsWith('data:')) data += line.slice(5).trim(); });
+            onEvent(eventName, data);
+          }
+        }
+      }
+
+      async function sendChatMessage(text) {
+        if (chatState.sending) return; const clean = (text || '').trim(); if (!clean) return;
+        chatState.sending = true; const sendBtn = document.getElementById('chat-send'); sendBtn.disabled = true; sendBtn.textContent = 'Streaming...';
+        chatState.history.push({ role: 'user', content: clean }); addChatBubble('user', clean);
+        const assistantBubble = addChatBubble('assistant', '', true); let assistantText = ''; let streamError = '';
+        const agentMode = document.getElementById('chat-agent-mode').checked;
+        const streamUrl = agentMode ? '/api/chat/agent/stream' : '/api/copilot/chat/stream';
+        try {
+          const model = document.getElementById('chat-model').value || 'gpt-4o';
+          const payload = { model, temperature: 0.2, messages: chatState.history.slice(-16) };
+          const response = await fetch(streamUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          if (!response.ok) { const err = await response.json().catch(() => ({ error: `HTTP ${response.status}` })); throw new Error(err.error || `HTTP ${response.status}`); }
+          await readSSEStream(response, (eventName, data) => {
+            if (eventName === 'delta') { try { const parsed = JSON.parse(data); const chunk = parsed.delta || ''; assistantText += chunk; assistantBubble.innerHTML = renderMarkdown(assistantText); postProcessBubble(assistantBubble); scrollChatToBottom(); } catch (_) {} }
+            else if (eventName === 'tool') { try { const parsed = JSON.parse(data); const toolName = parsed.name || 'tool'; const args = JSON.stringify(parsed.args || {}); const note = `\n🔧 _Using ${toolName}(${args.length > 60 ? args.slice(0,60)+'…' : args})…_\n`; assistantText += note; assistantBubble.innerHTML = escapeHtml(assistantText).replace(/\n/g, '<br/>'); scrollChatToBottom(); } catch (_) {} }
+            else if (eventName === 'error') { try { const parsed = JSON.parse(data); streamError = parsed.error || 'Stream error'; } catch (_) { streamError = 'Stream error'; } }
+          });
+          if (streamError) throw new Error(streamError);
+          assistantBubble.classList.remove('streaming'); if (!assistantText.trim()) { assistantText = 'No response returned.'; assistantBubble.innerHTML = escapeHtml(assistantText); }
+          chatState.history.push({ role: 'assistant', content: assistantText }); saveChatState();
+        } catch (err) {
+          const msg = `Error: ${err.message || err}`; assistantBubble.classList.remove('streaming'); assistantBubble.innerHTML = escapeHtml(msg); chatState.history.push({ role: 'assistant', content: msg }); saveChatState();
+        } finally { chatState.sending = false; sendBtn.disabled = false; sendBtn.textContent = 'Send'; saveChatState(); }
+      }
+
+      function bootTicker() {
+        setInterval(async () => {
+          const now = Date.now();
+          if (state.expiresAt && now >= state.expiresAt && state.autoPolling) { state.autoPolling = false; pushEvent('Device code expired.'); setBadge('Code Expired', 'err'); }
+          if (state.autoPolling && state.nextPollAt && now >= state.nextPollAt) { await pollToken(); }
+          renderOAuthPanel();
+        }, 1000);
+      }
+
+      function openModal() { document.getElementById('oauth-modal').classList.remove('hidden'); }
+      function closeModal() { document.getElementById('oauth-modal').classList.add('hidden'); }
+      function openLogs() { document.getElementById('logs-modal').classList.remove('hidden'); fetchLogs(); }
+      function closeLogs() { document.getElementById('logs-modal').classList.add('hidden'); }
+
+      function _colorizeLogLines(lines) {
+        return lines.map(line => {
+          const esc = line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+          if (/ERROR|CRITICAL|FATAL|Exception|Traceback/i.test(line))  return `<span class="ll-error">${esc}</span>`;
+          if (/WARNING|WARN/i.test(line))                               return `<span class="ll-warn">${esc}</span>`;
+          if (/BUY|LONG|approved.*true|action.*BUY/i.test(line))       return `<span class="ll-buy">${esc}</span>`;
+          if (/SELL|SHORT|action.*SELL/i.test(line))                    return `<span class="ll-sell">${esc}</span>`;
+          if (/INFO|✓|success|complete|done|finished/i.test(line))     return `<span class="ll-info">${esc}</span>`;
+          if (/DEBUG/i.test(line))                                      return `<span class="ll-debug">${esc}</span>`;
+          return `<span class="ll-plain">${esc}</span>`;
+        }).join('\n');
+      }
+
+      let _liveLogInterval = null;
+      async function fetchLiveLog() {
+        const src = document.getElementById('live-log-source')?.value || 'ai_engine';
+        const el  = document.getElementById('live-log-content');
+        const st  = document.getElementById('live-log-status');
+        try {
+          const res  = await fetch(`/api/logs/tail?source=${src}&lines=80`);
+          const data = await res.json();
+          if (data.error) { el.textContent = 'No log: ' + data.error; return; }
+          const wasAtBottom = el.parentElement.scrollTop + el.parentElement.clientHeight >= el.parentElement.scrollHeight - 20;
+          el.innerHTML = _colorizeLogLines(data.lines || []);
+          if (wasAtBottom) el.parentElement.scrollTop = el.parentElement.scrollHeight;
+          if (st) { st.textContent = '● LIVE'; st.style.color = 'var(--green)'; }
+        } catch(e) {
+          if (st) { st.textContent = '✗ ERR'; st.style.color = 'var(--red)'; }
+        }
+      }
+
+      async function fetchLogs() {
+        const el = document.getElementById('logs-content');
+        try {
+          const res = await fetch(`/api/logs/tail?source=${logsState.file}&lines=120`);
+          const data = await res.json();
+          if (data.error) { el.textContent = 'Error: ' + data.error; return; }
+          el.innerHTML = _colorizeLogLines(data.lines || []);
+          el.scrollTop = el.scrollHeight;
+        } catch(e) { el.textContent = 'Failed to load log: ' + e; }
+      }
+
+      // ── Theme toggle ──────────────────────────────────────────
+      const THEME_KEY = 'tradingbot_theme_v1';
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        // swap highlight.js theme
+        const dark = document.getElementById('hljs-theme-dark');
+        const light = document.getElementById('hljs-theme-light');
+        if (dark && light) { dark.disabled = (theme === 'light'); light.disabled = (theme === 'dark'); }
+        const btn = document.getElementById('theme-toggle');
+        if (btn) {
+          btn.innerHTML = theme === 'light'
+            ? '<span class="theme-icon">🌙</span> Dark'
+            : '<span class="theme-icon">☀️</span> Light';
+        }
+      }
+      function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme') || 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next); } catch(_) {}
+      }
+      function loadTheme() {
+        try {
+          const saved = localStorage.getItem(THEME_KEY) || 'dark';
+          applyTheme(saved);
+        } catch(_) { applyTheme('dark'); }
+      }
+
+      // ─── Paper Trading ────────────────────────────────────────────────────────
+      function fmtUSD(v) {
+        if (v == null || v === '' || isNaN(Number(v))) return '-';
+        const n = Number(v);
+        if (n === 0) return '$0.00';
+        const abs = Math.abs(n);
+        let dp;
+        if (abs >= 1000)      dp = 2;
+        else if (abs >= 1)    dp = 4;
+        else if (abs >= 0.01) dp = 5;
+        else if (abs >= 0.0001) dp = 7;
+        else                  dp = 10;
+        return '$' + n.toLocaleString(undefined, {minimumFractionDigits: dp, maximumFractionDigits: dp});
+      }
+      function fmtNum(v, dp=6) {
+        return v == null ? '-' : Number(v).toLocaleString(undefined, {maximumFractionDigits: dp});
+      }
+      function fmtTs(iso) {
+        if (!iso) return '-';
+        const d = new Date(typeof iso === 'number' ? iso * 1000 : iso);
+        return d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
+      }
+
+      async function refreshPaperPortfolio() {
+        // Step 1 — instant render: /api/paper/state returns immediately (no exchange call)
+        //   It uses avg_price as estimated current price so positions are always visible.
+        try {
+          const snap = await fetch('/api/paper/state').then(r => r.json());
+          paperState.portfolio = snap;
+          renderPaperPortfolio(snap, /*isEstimate=*/true);
+          // Persist fast snapshot to localStorage for crash-recovery
+          try { localStorage.setItem('paper_state_cache', JSON.stringify(snap)); } catch(_) {}
+        } catch(_) {
+          // If server is also down, recover from localStorage
+          try {
+            const cached = localStorage.getItem('paper_state_cache') || localStorage.getItem('paper_portfolio');
+            if (cached) { renderPaperPortfolio(JSON.parse(cached), /*isEstimate=*/true); }
+          } catch(__) {}
+        }
+
+        // Step 2 — background: fetch live prices, update over the estimate
+        try {
+          const data = await fetch('/api/paper/portfolio').then(r => r.json());
+          paperState.portfolio = data;
+          renderPaperPortfolio(data, /*isEstimate=*/false);
+          try { localStorage.setItem('paper_state_cache', JSON.stringify(data)); } catch(_) {}
+        } catch(_) {
+          // Live prices unavailable — keep the estimated render from Step 1
+        }
+      }
+
+      function renderPaperPortfolio(p, isEstimate) {
+        const estimated = isEstimate || p.live === false;
+        const pnlSign  = p.pnl >= 0 ? '+' : '';
+        const pnlClass = p.pnl >= 0 ? 'pos' : 'neg';
+
+        // ── Stat bar ──
+        document.getElementById('paper-cash').textContent = fmtUSD(p.cash);
+        document.getElementById('paper-invested').textContent = fmtUSD(p.invested || 0);
+        document.getElementById('paper-mktval').textContent = estimated ? '⏳ …' : fmtUSD(p.market_value);
+
+        const pnlEl = document.getElementById('paper-pnl');
+        if (estimated && (p.positions || []).length > 0) {
+          pnlEl.textContent = '⏳ …';
+          pnlEl.className = 'pt-stat-val';
+        } else {
+          pnlEl.textContent = `${pnlSign}${fmtUSD(p.pnl)} (${pnlSign}${(p.pnl_pct||0).toFixed(2)}%)`;
+          pnlEl.className = `pt-stat-val ${pnlClass}`;
+        }
+
+        // ── Net chip ──
+        const chip = document.getElementById('paper-net-chip');
+        chip.textContent = fmtUSD(p.total_value || p.cash);
+        chip.className = 'pt-net-value ' + (p.pnl >= 0 ? 'pnl-pos' : 'pnl-neg');
+        chip.title = estimated ? 'Estimated — live prices loading…' : '';
+
+        // ── P&L stat card accent ──
+        const pnlCard = document.querySelector('.pt-stat-pnl');
+        if (pnlCard) {
+          pnlCard.classList.toggle('pt-stat-pnl-pos', p.pnl >= 0);
+          pnlCard.classList.toggle('pt-stat-pnl-neg', p.pnl < 0);
+        }
+
+        // ── Position cards ──
+        const posWrap = document.getElementById('paper-positions');
+        const posCount = document.getElementById('pt-pos-count');
+        const positions = p.positions || [];
+        if (posCount) posCount.textContent = positions.length;
+
+        if (!positions.length) {
+          posWrap.innerHTML = `
+            <div class="pt-empty">
+              <span class="pt-empty-icon">📭</span>
+              <span>No open positions — place an order above to get started.</span>
+            </div>`;
+        } else {
+          posWrap.innerHTML = positions.map(pos => {
+            const isEst   = estimated || !!pos.estimated;
+            const pSign   = pos.pnl >= 0 ? '+' : '';
+            const pPct    = (pos.pnl_pct || 0).toFixed(2);
+            const pctNum  = pos.pnl_pct || 0;
+            const posClass = pctNum >= 0 ? 'pos' : 'neg';
+
+            // SL→TP progress bar
+            const tpPct = pos.tp_pct || 1.5;
+            const slPct = pos.sl_pct || 2;
+            const barPct = Math.max(0, Math.min(100, ((pctNum + slPct) / (tpPct + slPct)) * 100));
+            const barColor = pctNum >= 0 ? 'var(--green)' : 'var(--red)';
+
+            const currentHtml = isEst
+              ? `<span class="pt-pos-est" title="Live price loading…">⏳ est.</span>`
+              : `<span class="${posClass}">${fmtUSD(pos.current_price)}</span>`;
+
+            const pnlHtml = isEst
+              ? `<span class="pt-pos-est">—</span>`
+              : `<span class="pt-pos-pnl ${posClass}">${pSign}${fmtUSD(pos.pnl)}<small> ${pSign}${pPct}%</small></span>`;
+
+            const sym      = (pos.pair||'').split('/')[0];
+            const isShort  = pos.side === 'short' || (pos.qty != null && pos.qty < 0);
+            const sideBadge = isShort
+              ? `<span class="pt-side-badge pt-side-short">SHORT</span>`
+              : `<span class="pt-side-badge pt-side-long">LONG</span>`;
+            const closeLabel = isShort ? '✕ Cover' : '✕ Close';
+            // For shorts: SL is above entry (right), TP is below entry (left)—swap labels
+            const leftLbl  = isShort ? `TP&nbsp;${fmtUSD(pos.tp_price)}` : `SL&nbsp;${fmtUSD(pos.sl_price)}`;
+            const rightLbl = isShort ? `SL&nbsp;${fmtUSD(pos.sl_price)}` : `TP&nbsp;${fmtUSD(pos.tp_price)}`;
+            const leftTitle  = isShort ? 'Take Profit (price falls here)' : 'Stop Loss';
+            const rightTitle = isShort ? 'Stop Loss (price rises here)' : 'Take Profit';
+
+            return `
+            <div class="pt-pos-card">
+              <div class="pt-pos-top">
+                <div class="pt-pos-coin">
+                  <span class="pt-pos-sym">${sym}</span>
+                  ${sideBadge}
+                  <span class="pt-pos-pair-full">${pos.pair}</span>
+                </div>
+                <div class="pt-pos-pnl-wrap">${pnlHtml}</div>
+                <button class="pt-close-btn paper-close-btn" data-pair="${pos.pair}" data-short="${isShort ? '1' : ''}" title="Close position">${closeLabel}</button>
+              </div>
+
+              <!-- Price ladder -->
+              <div class="pt-pos-bar-wrap">
+                <span class="pt-bar-lbl-sl" title="${leftTitle}">${leftLbl}</span>
+                <div class="pt-pos-bar">
+                  <div class="pt-pos-bar-fill" style="width:${barPct.toFixed(1)}%;background:${barColor};"></div>
+                  <div class="pt-pos-bar-cur" style="left:${barPct.toFixed(1)}%" title="Current: ${fmtUSD(pos.current_price)}"></div>
+                </div>
+                <span class="pt-bar-lbl-tp" title="${rightTitle}">${rightLbl}</span>
+              </div>
+
+              <!-- Detail chips -->
+              <div class="pt-pos-details">
+                <span class="pt-pos-chip"><span class="pt-pos-chip-lbl">Qty</span>${fmtNum(pos.qty, 6)}</span>
+                <span class="pt-pos-chip"><span class="pt-pos-chip-lbl">Entry</span>${fmtUSD(pos.avg_price)}</span>
+                <span class="pt-pos-chip"><span class="pt-pos-chip-lbl">Now</span>${currentHtml}</span>
+                <span class="pt-pos-chip"><span class="pt-pos-chip-lbl">TP%</span><span style="color:var(--green)">+${tpPct}%</span></span>
+                <span class="pt-pos-chip"><span class="pt-pos-chip-lbl">SL%</span><span style="color:var(--red)">-${slPct}%</span></span>
+              </div>
+            </div>`;
+          }).join('');
+        }
+
+        // ── History ──
+        const hbody = document.getElementById('paper-history');
+        hbody.innerHTML = '';
+        const trades = [...(p.trades || [])].reverse();
+        if (!trades.length) {
+          hbody.innerHTML = '<tr><td colspan="8" class="paper-empty">No trades yet</td></tr>';
+        } else {
+          trades.slice(0, 50).forEach(t => {
+            const pnlVal = t.pnl != null
+              ? (t.pnl >= 0 ? `<span class="pos">+${fmtUSD(t.pnl)}</span>` : `<span class="neg">${fmtUSD(t.pnl)}</span>`)
+              : '—';
+            const note = t.auto
+              ? `<span style="font-size:0.6rem;color:var(--ink-3)" title="${t.reason||''}">${t.reason&&t.reason.startsWith('TP')?'🟢 TP':t.reason&&t.reason.startsWith('SL')?'🔴 SL':'⚡ Auto'}</span>`
+              : '';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td style="white-space:nowrap">${fmtTs(t.timestamp)}</td>
+              <td>${t.pair}</td>
+              <td class="${t.side === 'buy' ? 'pos' : 'neg'}">${t.side.toUpperCase()}</td>
+              <td>${fmtNum(t.qty, 6)}</td>
+              <td>${fmtUSD(t.price)}</td>
+              <td>${fmtUSD(t.value)}</td>
+              <td>${pnlVal}</td>
+              <td>${note}</td>
+            `;
+            hbody.appendChild(tr);
+          });
+        }
+        // ── Closed Positions tab ──
+        const closedTbody   = document.getElementById('paper-closed-tbody');
+        const closedCountEl = document.getElementById('pt-closed-count');
+        const closedTrades  = [...(p.trades || [])].filter(t => t.pnl != null);
+        if (closedCountEl) closedCountEl.textContent = closedTrades.length;
+        if (closedTbody) {
+          closedTbody.innerHTML = '';
+          if (!closedTrades.length) {
+            closedTbody.innerHTML = '<tr><td colspan="9" class="paper-empty">No closed positions yet — close a trade to see it here.</td></tr>';
+          } else {
+            [...closedTrades].reverse().slice(0, 100).forEach(t => {
+              const pSign     = (t.pnl || 0) >= 0 ? '+' : '';
+              const pClass    = (t.pnl || 0) >= 0 ? 'pos' : 'neg';
+              const pct       = t.pnl_pct != null ? `${pSign}${Number(t.pnl_pct).toFixed(2)}%` : '\u2014';
+              const isShortT  = t.side === 'buy';
+              const typeLabel = isShortT ? 'SHORT' : 'LONG';
+              const typeCls   = isShortT ? 'neg' : 'pos';
+              const noteHtml  = t.reason
+                ? `<span style="font-size:.65rem;color:var(--ink-3)">${t.reason.startsWith('TP')? '\uD83D\uDFE2 '+t.reason : t.reason.startsWith('SL')? '\uD83D\uDD34 '+t.reason : t.reason}</span>`
+                : (t.auto ? '<span style="font-size:.65rem;color:var(--ink-3)">\u26A1 Auto</span>' : '<span style="color:var(--ink-3)">\u2014</span>');
+              const row = document.createElement('tr');
+              row.innerHTML = `
+                <td><strong>${t.pair}</strong></td>
+                <td><span class="${typeCls}">${typeLabel}</span></td>
+                <td>${t.entry_price != null ? fmtUSD(t.entry_price) : '\u2014'}</td>
+                <td>${fmtUSD(t.price)}</td>
+                <td>${fmtNum(t.qty, 6)}</td>
+                <td class="${pClass}">${pSign}${fmtUSD(t.pnl)}</td>
+                <td class="${pClass}">${pct}</td>
+                <td>${noteHtml}</td>
+                <td style="white-space:nowrap;font-size:.7rem;">${fmtTs(t.timestamp)}</td>
+              `;
+              closedTbody.appendChild(row);
+            });
+          }
+        }
+
+        // Update Daily PnL header with live portfolio totals (most accurate source)
+        if (!estimated && p) _applyDailyPnlLive(p);
+        syncPaperPairSelect();
+      }
+
+      // ── Daily PnL header helpers ──────────────────────────────────────────
+      // Baseline: shows today's realized paper P&L from /api/status (no live prices needed)
+      function _applyDailyPnlFromStatus(data) {
+        const pp   = data.paper_pnl || {};
+
+        // ── Daily P&L (today's realized only) ──
+        const dpct  = pp.daily_realized_pct != null ? pp.daily_realized_pct : (data.daily_pnl_ratio || 0) * 100;
+        const dusd  = pp.daily_realized_usd || 0;
+        const dsign = dpct >= 0 ? '+' : '';
+        const dusdPart = dusd !== 0 ? ` / ${dusd >= 0 ? '+' : ''}$${Math.abs(dusd).toFixed(2)}` : '';
+        const dlabel = `${dsign}${dpct.toFixed(2)}%${dusdPart}`;
+        const dcls   = 'stat-value ' + (dpct >= 0 ? 'green' : 'red');
+        ['daily-pnl', 'daily-pnl-card'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.textContent = dlabel; el.className = dcls; }
+        });
+
+        // ── Total P&L (all-time realized, no live-price override so always updates) ──
+        // est_total_pnl_usd = total_realized + (cash - initial_cash), the most accurate
+        // offline measure even when individual trades lack stored pnl fields.
+        const total_usd = pp.est_total_pnl_usd ?? pp.total_realized_usd ?? null;
+        const initial   = pp.initial_cash || 10000;
+        if (total_usd != null) {
+          const tpct  = total_usd / initial * 100;
+          const tsign = tpct >= 0 ? '+' : '';
+          const tlabel = `${tsign}${tpct.toFixed(2)}% / ${total_usd >= 0 ? '+' : ''}$${Math.abs(total_usd).toFixed(2)}`;
+          const tcls   = 'stat-value ' + (tpct >= 0 ? 'green' : 'red');
+          ['total-pnl', 'total-pnl-card'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && !el.dataset.live) { el.textContent = tlabel; el.className = tcls; }
+          });
+        }
+      }
+
+      // Live portfolio P&L (cash + open positions at live prices vs initial_cash).
+      // Updates the Total P&L chip — NOT Daily P&L, which stays as today's realized only.
+      function _applyDailyPnlLive(p) {
+        const pct   = p.pnl_pct || 0;
+        const usd   = p.pnl    || 0;
+        const sign  = pct >= 0 ? '+' : '';
+        const label = `${sign}${pct.toFixed(2)}% / ${usd >= 0 ? '+' : ''}$${Math.abs(usd).toFixed(2)}`;
+        const cls   = 'stat-value ' + (pct >= 0 ? 'green' : 'red');
+        // Only write to total-pnl — daily-pnl stays as today’s realized from status
+        ['total-pnl', 'total-pnl-card'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.textContent = label; el.className = cls; el.dataset.live = '1'; }
+        });
+      }
+
+      function syncPaperPairSelect() {
+        const pairs = (priceState.tickers || []).map(t => t.pair);
+        // Always fetch from /api/pairs to guarantee full list is available
+        fetch('/api/pairs').then(r => r.json()).then(d => {
+          const allPairs = d.pairs && d.pairs.length ? d.pairs : pairs;
+          _fillPairSelects(allPairs);
+        }).catch(() => {
+          if (pairs.length) _fillPairSelects(pairs);
+        });
+      }
+
+      function _fillPairSelects(pairs, selectPair) {
+        ['paper-pair', 'bt-pair'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          // Populate if empty
+          if (sel.options.length === 0) {
+            pairs.forEach(p => {
+              const o = document.createElement('option');
+              o.value = p; o.textContent = p;
+              sel.appendChild(o);
+            });
+          }
+          // Ensure the target pair exists in this select
+          if (selectPair) {
+            let found = false;
+            for (let o of sel.options) {
+              if (o.value === selectPair) { found = true; break; }
+            }
+            if (!found) {
+              const o = document.createElement('option');
+              o.value = selectPair; o.textContent = selectPair;
+              sel.insertBefore(o, sel.firstChild);
+            }
+            sel.value = selectPair;
+          }
+        });
+      }
+
+      async function placePaperOrder(side) {
+        const pair = document.getElementById('paper-pair').value;
+        const amount = parseFloat(document.getElementById('paper-amount').value) || 0;
+        if (!pair) return;
+        const res = await fetch('/api/paper/order', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({pair, side, amount_usd: amount}),
+        });
+        const data = await res.json();
+        if (data.error) { alert('Order error: ' + data.error); return; }
+        await refreshPaperPortfolio();
+      }
+
+      // helper for Market Watch trade buttons
+      async function marketOrder(pair, side) {
+        const defAmt = 500;
+        const label = side === 'buy' ? 'BUY (Long)' : 'SELL (Short)';
+        let amt = prompt(`Enter USD amount for ${label} ${pair}:`, defAmt);
+        if (amt === null) return;
+        amt = parseFloat(amt);
+        if (isNaN(amt) || amt <= 0) { alert('Invalid amount'); return; }
+        const res = await fetch('/api/paper/order', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({pair, side, amount_usd: amt}),
+        });
+        const d = await res.json();
+        if (d.error) { alert('Order error: ' + d.error); return; }
+        await refreshPaperPortfolio();
+      }
+
+      function switchPtTab(tab) {
+        ['open','closed','history'].forEach(t => {
+          const btn  = document.getElementById('pt-tab-'+t);
+          const pane = document.getElementById('pt-pane-'+t);
+          if (btn)  btn.classList.toggle('active', t === tab);
+          if (pane) pane.style.display = t === tab ? '' : 'none';
+        });
+      }
+
+      async function closePaperPosition(pair, isShort) {
+        const side = isShort ? 'buy' : 'sell';
+        const res = await fetch('/api/paper/order', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({pair, side, qty: 0}),
+        });
+        const data = await res.json();
+        if (data.error) { alert('Close error: ' + data.error); return; }
+        await refreshPaperPortfolio();
+      }
+
+      async function resetPaperPortfolio() {
+        if (!confirm('Reset paper portfolio to $10,000? All positions and history will be cleared.')) return;
+        await fetch('/api/paper/reset', {method:'POST'});
+        // clear any cached snapshot we stored locally
+        try { localStorage.removeItem('paper_state_cache'); localStorage.removeItem('paper_portfolio'); } catch(_) {}
+        await refreshPaperPortfolio();
+      }
+
+      // ─── Backtesting ──────────────────────────────────────────────────────────
+      function updateBtParams() {
+        const strat = document.getElementById('bt-strategy').value;
+        document.querySelectorAll('.bt-params').forEach(el => el.classList.add('hidden'));
+        if (strat === 'SMA_CROSS') document.getElementById('bt-params-sma').classList.remove('hidden');
+        else if (strat === 'RSI') document.getElementById('bt-params-rsi').classList.remove('hidden');
+        else if (strat === 'BB') document.getElementById('bt-params-bb').classList.remove('hidden');
+      }
+
+      async function runBacktest() {
+        const btn = document.getElementById('bt-run');
+        btn.disabled = true; btn.textContent = '⏳ Running…';
+        const pair = document.getElementById('bt-pair').value || 'BTC/USD';
+        const tf = document.getElementById('bt-tf').value;
+        const limit = parseInt(document.getElementById('bt-limit').value) || 200;
+        const strategy = document.getElementById('bt-strategy').value;
+        const body = {
+          pair, timeframe: tf, limit, strategy,
+          fast_period: parseInt(document.getElementById('bt-fast').value) || 10,
+          slow_period: parseInt(document.getElementById('bt-slow').value) || 30,
+          rsi_period: parseInt(document.getElementById('bt-rsi-p').value) || 14,
+          rsi_low: parseFloat(document.getElementById('bt-rsi-low').value) || 30,
+          rsi_high: parseFloat(document.getElementById('bt-rsi-high').value) || 70,
+          bb_period: parseInt(document.getElementById('bt-bb-p').value) || 20,
+        };
+        try {
+          const res = await fetch('/api/backtest', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          if (data.error) { alert('Backtest error: ' + data.error); return; }
+          renderBtResults(data);
+        } finally {
+          btn.disabled = false; btn.textContent = '▶ Run Backtest';
+        }
+      }
+
+      function renderBtResults(data) {
+        const m = data.metrics;
+        const retClass = m.total_return_pct >= 0 ? 'pos' : 'neg';
+        const retSign = m.total_return_pct >= 0 ? '+' : '';
+        document.getElementById('bt-metrics').innerHTML = `
+          <div class="bt-metric-grid">
+            <div class="bt-metric"><span>Return</span><strong class="${retClass}">${retSign}${m.total_return_pct}%</strong></div>
+            <div class="bt-metric"><span>Final Equity</span><strong>${fmtUSD(m.final_equity)}</strong></div>
+            <div class="bt-metric"><span>Win Rate</span><strong>${m.win_rate_pct}%</strong></div>
+            <div class="bt-metric"><span>Max Drawdown</span><strong class="neg">-${m.max_drawdown_pct}%</strong></div>
+            <div class="bt-metric"><span>Total Trades</span><strong>${m.total_trades}</strong></div>
+            <div class="bt-metric"><span>Candles</span><strong>${m.candles}</strong></div>
+          </div>
+        `;
+        // Equity chart
+        const wrap = document.getElementById('bt-equity-wrap');
+        wrap.innerHTML = '';
+        if (btState.chart) { try { btState.chart.remove(); } catch(_) {} btState.chart = null; }
+        if (data.equity_curve && data.equity_curve.length) {
+          const chart = LightweightCharts.createChart(wrap, {
+            width: wrap.clientWidth, height: 160, ...lwTheme(),
+            rightPriceScale: { scaleMargins: { top: 0.1, bottom: 0.1 } },
+          });
+          const ls = chart.addLineSeries({ color: m.total_return_pct >= 0 ? '#00e879' : '#ff4d6a', lineWidth: 2 });
+          ls.setData(data.equity_curve);
+          chart.timeScale().fitContent();
+          btState.chart = chart; btState.series = ls;
+          new ResizeObserver(() => chart.resize(wrap.clientWidth, 160)).observe(wrap);
+        }
+        // Trades
+        const tbody = document.getElementById('bt-trades');
+        tbody.innerHTML = '';
+        (data.trades || []).slice(-50).reverse().forEach(t => {
+          const isBuy = t.type === 'BUY';
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td style="white-space:nowrap">${fmtTs(t.time)}</td>
+            <td class="${isBuy ? 'pos' : 'neg'}">${t.type}</td>
+            <td>${fmtUSD(t.price)}</td>
+            <td>${fmtNum(t.qty, 6)}</td>
+            <td>${fmtUSD(t.value)}</td>
+            <td class="${t.pnl == null ? '' : t.pnl >= 0 ? 'pos' : 'neg'}">${t.pnl != null ? (t.pnl >= 0 ? '+' : '') + fmtUSD(t.pnl) : '-'}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+        document.getElementById('bt-results').classList.remove('hidden');
+      }
+
+      function wireEvents() {
+        document.getElementById('oauth-start').addEventListener('click', startDeviceFlow);
+        document.getElementById('oauth-check').addEventListener('click', checkAuthStatus);
+        document.getElementById('oauth-clear').addEventListener('click', clearAuth);
+        document.getElementById('oauth-open').addEventListener('click', () => { if (!state.verificationUri) return; window.open(state.verificationUri, '_blank'); pushEvent('Opened GitHub verification page.'); });
+        document.getElementById('oauth-copy').addEventListener('click', async () => { if (!state.userCode) return; try { await navigator.clipboard.writeText(state.userCode); pushEvent(`Copied user code ${state.userCode}.`); } catch (_) { pushEvent('Failed to copy user code.'); } });
+        document.getElementById('oauth-poll').addEventListener('click', async () => { await pollToken(); });
+        document.getElementById('oauth-auto').addEventListener('click', () => { state.autoPolling = !state.autoPolling; state.nextPollAt = Date.now() + state.interval * 1000; pushEvent(state.autoPolling ? 'Auto polling started.' : 'Auto polling stopped.'); renderOAuthPanel(); saveState(); });
+        document.getElementById('copilot-ping').addEventListener('click', testCopilot);
+        document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+        document.getElementById('chat-clear').addEventListener('click', () => { chatState.history = []; renderChatHistory(); saveChatState(); });
+        document.getElementById('chat-test-models').addEventListener('click', testModels);
+        document.getElementById('chat-form').addEventListener('submit', async (e) => { e.preventDefault(); const input = document.getElementById('chat-input'); const text = input.value; input.value = ''; await sendChatMessage(text); });
+        document.getElementById('chat-input').addEventListener('keydown', async (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const input = document.getElementById('chat-input'); const text = input.value; input.value = ''; await sendChatMessage(text); } });
+        document.getElementById('chat-model').addEventListener('change', saveChatState);
+        document.getElementById('chat-agent-mode').addEventListener('change', saveChatState);
+        document.getElementById('oauth-manage').addEventListener('click', openModal);
+        document.getElementById('settings-open').addEventListener('click', openSettingsModal);
+        document.getElementById('strategy-open').addEventListener('click', openStrategyModal);
+        document.getElementById('modal-close').addEventListener('click', closeModal);
+        document.querySelector('#oauth-modal .modal-backdrop').addEventListener('click', closeModal);
+        document.getElementById('logs-open').addEventListener('click', openLogs);
+        document.getElementById('logs-close').addEventListener('click', closeLogs);
+        document.querySelector('#logs-modal .modal-backdrop').addEventListener('click', closeLogs);
+        document.getElementById('logs-refresh').addEventListener('click', fetchLogs);
+        document.getElementById('logs-select').addEventListener('change', (e) => { logsState.file = e.target.value; fetchLogs(); });
+        // Unified chart panel tf buttons (delegated on the panel host)
+        document.querySelectorAll('.chart-tf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (priceState.chartPair) switchChartPair(priceState.chartPair, btn.dataset.tf, Number(btn.dataset.limit));
+          });
+        });
+        // Watchlist change-period buttons
+        document.querySelectorAll('.wl-period-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            priceState.changePeriod = Number(btn.dataset.hours);
+            document.querySelectorAll('.wl-period-btn').forEach(b => b.classList.toggle('active', b === btn));
+            const label = btn.dataset.hours === '24' ? '24h' : btn.textContent;
+            document.getElementById('wl-period-label').textContent = label;
+            document.getElementById('wl-period-label2').textContent = label;
+            refreshPrices();
+          });
+        });
+        // Paper Trading
+        document.getElementById('paper-buy-btn').addEventListener('click', () => placePaperOrder('buy'));
+        document.getElementById('paper-sell-btn').addEventListener('click', () => placePaperOrder('sell'));
+        document.getElementById('paper-reset').addEventListener('click', resetPaperPortfolio);
+        document.getElementById('paper-positions').addEventListener('click', e => {
+          const btn = e.target.closest('.paper-close-btn');
+          if (btn) closePaperPosition(btn.dataset.pair, btn.dataset.short === '1');
+        });
+        // Backtest
+        document.getElementById('bt-strategy').addEventListener('change', updateBtParams);
+        document.getElementById('bt-run').addEventListener('click', runBacktest);
+        // Signal Scanner
+        document.getElementById('signals-scan-btn').addEventListener('click', scanSignals);
+        // Signal filter buttons
+        document.querySelectorAll('.sig-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            signalState.filter = btn.dataset.filter;
+            _drawSignalCards();
+          });
+        });
+      }
+
+      async function init() {
+        loadTheme();
+        loadState(); loadChatState(); if (!state.authEvents || !state.authEvents.length) state.authEvents = ['No events yet.'];
+        renderOAuthPanel(); renderChatLayout(); renderChatHistory();
+        document.getElementById('oauth-events').textContent = state.authEvents.join('\n');
+        wireEvents();
+
+        // ── Parallel boot: load all data sources simultaneously ──
+        await Promise.allSettled([
+          checkAuthStatus(),
+          refreshStatusData(),
+          refreshPrices(),
+          refreshPaperPortfolio(),
+          loadLatestSignals(),
+          loadAgentStatus(),
+        ]);
+        syncPaperPairSelect();
+        loadAnalytics();
+
+        // ── SSE: real-time push for status/PnL (replaces polling for those) ──
+        _connectSSE();
+
+        // ── Fallback polling (backup if SSE disconnects; prices+portfolio need ccxt) ──
+        setInterval(refreshPrices, 10000);           // market prices: 10 s
+        setInterval(refreshPaperPortfolio, 5000);    // live portfolio values: 5 s (agent can trade any cycle)
+        setInterval(loadAgentStatus, 30000);         // agent status badge: 30 s
+        setInterval(scanSignals, 300000);            // auto-rescan signals: 5 min
+        bootTicker();
+
+        // Live activity log
+        fetchLiveLog();
+        setInterval(fetchLiveLog, 5000);
+        document.getElementById('live-log-source')?.addEventListener('change', fetchLiveLog);
+
+        // ── Restore agent auto-schedule — check SERVER state first ──
+        _syncAgentAutoFromServer().then(() => {
+          // Legacy fallback: if server says OFF but localStorage says ON, re-enable on server
+          if (!agentAuto.enabled && localStorage.getItem('agentAutoEnabled') === 'true') {
+            const _savedFreq = localStorage.getItem('agentAutoFreq');
+            if (_savedFreq) {
+              const freqEl = document.getElementById('agent-auto-freq');
+              if (freqEl) freqEl.value = _savedFreq;
+            }
+            setTimeout(toggleAgentAuto, 800);
+          }
+        });
+      }
+
+      // ── Server-Sent Events connection ─────────────────────────────────────
+      let _sseSource = null;
+      function _connectSSE() {
+        if (_sseSource) _sseSource.close();
+        _sseSource = new EventSource('/api/events');
+        _sseSource.onmessage = (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            if (data.error) return;
+            // Apply every status field that refreshStatusData would apply
+            const modeVal    = (data.mode || '-').toUpperCase();
+            const riskVal    = data.risk_limits_hit ? 'LIMIT HIT' : 'ACTIVE';
+            const copilotVal = data.copilot_oauth_connected ? 'CONNECTED' : 'NOT CONNECTED';
+            document.getElementById('mode').textContent    = modeVal;
+            document.getElementById('risk').textContent    = riskVal;
+            document.getElementById('copilot').textContent = copilotVal;
+            const modeCard = document.getElementById('mode-card'); if (modeCard) modeCard.textContent = modeVal;
+            const riskCard = document.getElementById('risk-card'); if (riskCard) riskCard.textContent = riskVal;
+            const copCard  = document.getElementById('copilot-card'); if (copCard) copCard.textContent = copilotVal;
+            document.getElementById('signals-at').textContent = `Generated: ${data.signals_generated_at || '-'}`;
+            const lr2 = document.getElementById('last-refresh'); if (lr2) lr2.textContent = `Last refresh: ${new Date().toLocaleTimeString()}`;
+            renderPairs(data.pairs || []);
+            _applyDailyPnlFromStatus(data);
+          } catch (_) {}
+        };
+        _sseSource.onerror = () => {
+          // SSE dropped — fall back to polling every 5 s until reconnected
+          if (!_sseFallbackTimer) {
+            _sseFallbackTimer = setInterval(refreshStatusData, 5000);
+          }
+        };
+        _sseSource.onopen = () => {
+          if (_sseFallbackTimer) { clearInterval(_sseFallbackTimer); _sseFallbackTimer = null; }
+        };
+      }
+      let _sseFallbackTimer = null;
+
+      // ── Autonomous Agent ──────────────────────────────────────────────────
+      async function loadAgentStatus() {
+        try {
+          const d = await fetch('/api/autonomous/status').then(r => r.json());
+          const params = d.params || {};
+          document.getElementById('ap-conf').textContent  = (params.min_confidence ?? '—') + '%';
+          document.getElementById('ap-rr').textContent    = params.min_rr ?? '—';
+          document.getElementById('ap-size').textContent  = params.max_per_trade_usd ? '$' + params.max_per_trade_usd : '—';
+          const holdEl = document.getElementById('ap-hold');
+          if (holdEl) holdEl.textContent = params.min_hold_minutes != null ? params.min_hold_minutes + ' min' : '—';
+          const execEl = document.getElementById('ap-exec');
+          execEl.textContent = params.auto_execute ? 'ON' : 'OFF';
+          execEl.className   = params.auto_execute ? 'green' : 'red';
+
+          // Fetch active strategy and update badge
+          try {
+            const stratResp = await fetch(strategyApiUrl('/api/strategy/current'), { cache: 'no-store' });
+            const stratData = await stratResp.json();
+            const strategyName = stratData.strategy?.name || 'unknown';
+            const strategyDisplay = stratData.strategy?.display_name || strategyName;
+            const badge = document.getElementById('ap-strategy-badge');
+            if (badge) {
+              badge.textContent = strategyName.toUpperCase().replace(/_/g, ' ');
+              badge.title = strategyDisplay;
+            }
+          } catch (e) {
+            console.warn('Failed to load strategy info', e);
+          }
+
+          // Sync settings form inputs (now read-only, showing strategy values)
+          const setConf = document.getElementById('ap-set-conf');
+          const setRr   = document.getElementById('ap-set-rr');
+          const setSize = document.getElementById('ap-set-size');
+          const setHold = document.getElementById('ap-set-hold');
+          if (setConf) setConf.value = params.min_confidence ?? 45;
+          if (setRr)   setRr.value   = params.min_rr ?? 0.85;
+          if (setSize) setSize.value = params.max_per_trade_usd ?? 500;
+          if (setHold) setHold.value = params.min_hold_minutes ?? 120;
+
+          const lc = d.last_cycle;
+          if (lc) {
+            document.getElementById('agent-last-run').textContent =
+              'Last: ' + (lc.started_at || '').replace('T', ' ').slice(0, 16) + ' UTC';
+            const map = { completed: 'agent-chip-done', running: 'agent-chip-running',
+                          error: 'agent-chip-error', no_signals: 'agent-chip-idle' };
+            const cls = 'chip ' + (map[lc.status] || 'agent-chip-idle');
+            const txt = (lc.status || 'idle').replace(/_/g, ' ').toUpperCase();
+            const badge = document.getElementById('agent-status-badge');
+            badge.className = cls; badge.textContent = txt;
+            const mbadge = document.getElementById('agent-modal-badge');
+            if (mbadge) { mbadge.className = cls; mbadge.textContent = txt; }
+          }
+        } catch(e) { console.warn('Agent status error', e); }
+      }
+
+      // ── Autonomous Agent auto-cycle state ────────────────────────────
+      const agentAuto = { enabled: false, timer: null, countdownTimer: null, nextAt: 0 };
+
+      // ── Server-side auto-cycle helpers ───────────────────────────────────
+      async function _syncAgentAutoFromServer() {
+        try {
+          const d = await fetch('/api/autonomous/auto').then(r => r.json());
+          const btn = document.getElementById('agent-auto-btn');
+          const st  = document.getElementById('ap-auto-status');
+          const freqEl = document.getElementById('agent-auto-freq');
+          if (d.enabled) {
+            agentAuto.enabled = true;
+            // Sync frequency selector to server value
+            if (freqEl) {
+              const ms = d.interval_minutes * 60 * 1000;
+              for (const opt of freqEl.options) { if (parseInt(opt.value) === ms) { freqEl.value = opt.value; break; } }
+            }
+            if (btn)  { btn.textContent = '⏱ Auto: ON (Server)'; btn.classList.add('active'); }
+            if (st)   { st.textContent = `ON · every ${d.interval_minutes}m (server-scheduled)`; st.style.color = 'var(--green)'; }
+            // Show next run countdown if server provided it
+            if (d.next_run) {
+              agentAuto.nextAt = new Date(d.next_run).getTime();
+              if (!agentAuto.countdownTimer)
+                agentAuto.countdownTimer = setInterval(_updateAutoCountdown, 1000);
+            }
+          } else {
+            agentAuto.enabled = false;
+            if (btn)  { btn.textContent = '⏱ Auto: OFF'; btn.classList.remove('active'); }
+            if (st)   { st.textContent = 'OFF'; st.style.color = 'var(--ink-3)'; }
+          }
+        } catch(e) { /* network hiccup — ignore */ }
+      }
+
+      async function saveAgentParams() {
+        const conf = parseFloat(document.getElementById('ap-set-conf').value);
+        const rr   = parseFloat(document.getElementById('ap-set-rr').value);
+        const size = parseFloat(document.getElementById('ap-set-size').value);
+        const hold = parseFloat(document.getElementById('ap-set-hold').value);
+        if (isNaN(conf) || isNaN(rr) || isNaN(size) || isNaN(hold)) {
+          alert('Please fill in all fields with valid numbers.'); return;
+        }
+        await fetch('/api/autonomous/params', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ min_confidence: conf, min_rr: rr, max_per_trade_usd: size, min_hold_minutes: hold }),
+        });
+        await loadAgentStatus();
+        const msg = document.getElementById('ap-save-msg');
+        if (msg) { msg.textContent = '✓ Saved'; msg.style.opacity = '1'; setTimeout(() => msg.style.opacity = '0', 2500); }
+      }
+
+      function _agentFreqMs() {
+        return parseInt(document.getElementById('agent-auto-freq').value, 10) || 300000;
+      }
+
+      function _updateAutoCountdown() {
+        const el = document.getElementById('ap-auto-countdown');
+        if (!agentAuto.enabled || !agentAuto.nextAt) { if (el) el.textContent = '—'; return; }
+        const rem = Math.max(0, Math.round((agentAuto.nextAt - Date.now()) / 1000));
+        const m = Math.floor(rem / 60), s = rem % 60;
+        if (el) el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+      }
+
+      function _stopAgentAuto() {
+        agentAuto.enabled = false;
+        if (agentAuto.timer)         { clearTimeout(agentAuto.timer);         agentAuto.timer = null; }
+        if (agentAuto.countdownTimer){ clearInterval(agentAuto.countdownTimer); agentAuto.countdownTimer = null; }
+        agentAuto.nextAt = 0;
+        localStorage.removeItem('agentAutoEnabled');
+        const btn = document.getElementById('agent-auto-btn');
+        if (btn) { btn.textContent = '⏱ Auto: OFF'; btn.classList.remove('active'); }
+        const st = document.getElementById('ap-auto-status');
+        if (st) { st.textContent = 'OFF'; st.style.color = 'var(--ink-3)'; }
+        _updateAutoCountdown();
+        // Also stop the server-side scheduler
+        fetch('/api/autonomous/auto', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ enabled: false }),
+        }).catch(() => {});
+      }
+
+      function _scheduleNextAgentCycle() {
+        if (!agentAuto.enabled) return;
+        const ms = _agentFreqMs();
+        agentAuto.nextAt = Date.now() + ms;
+        agentAuto.timer = setTimeout(async () => {
+          if (!agentAuto.enabled) return;
+          await runAgentCycle(true);   // always silent for scheduled runs
+          if (agentAuto.enabled) _scheduleNextAgentCycle();
+        }, ms);
+      }
+
+      async function toggleAgentAuto() {
+        if (agentAuto.enabled) {
+          _stopAgentAuto();
+        } else {
+          const freqEl    = document.getElementById('agent-auto-freq');
+          const freqMs    = _agentFreqMs();
+          const freqMins  = Math.round(freqMs / 60000);
+          const freqLabel = freqEl.selectedOptions[0].text;
+          agentAuto.enabled = true;
+          localStorage.setItem('agentAutoEnabled', 'true');
+          localStorage.setItem('agentAutoFreq', freqEl.value);
+          const btn = document.getElementById('agent-auto-btn');
+          if (btn) { btn.textContent = `⏱ Auto: ON (Server)`; btn.classList.add('active'); }
+          const st = document.getElementById('ap-auto-status');
+          if (st) { st.textContent = `ON · ${freqLabel} (server-scheduled)`; st.style.color = 'var(--green)'; }
+          // Enable server-side scheduler (survives browser close & server restart)
+          const resp = await fetch('/api/autonomous/auto', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ enabled: true, interval_minutes: freqMins }),
+          }).then(r => r.json()).catch(() => ({}));
+          // Update countdown from server's next_run
+          const autoStatus = await fetch('/api/autonomous/auto').then(r => r.json()).catch(() => ({}));
+          if (autoStatus.next_run) {
+            agentAuto.nextAt = new Date(autoStatus.next_run).getTime();
+            agentAuto.countdownTimer = setInterval(_updateAutoCountdown, 1000);
+          }
+          // Also run one cycle immediately
+          runAgentCycle(true);
+        }
+      }
+
+      async function runAgentCycle(silent = false) {
+        const btn    = document.getElementById('agent-run-btn');
+        const bar    = document.getElementById('agent-state-bar');
+        const badge  = document.getElementById('agent-status-badge');
+        const mbadge = document.getElementById('agent-modal-badge');
+        btn.disabled = true;
+        if (!silent) bar.classList.remove('hidden');
+        const runCls = 'chip agent-chip-running';
+        badge.className = runCls; badge.textContent = 'RUNNING';
+        if (mbadge) { mbadge.className = runCls; mbadge.textContent = 'RUNNING'; }
+        document.getElementById('agent-summary-area').classList.add('hidden');
+        document.getElementById('agent-logs-area').classList.add('hidden');
+
+        try {
+          const d = await fetch('/api/autonomous/run', { method: 'POST' }).then(r => r.json());
+          bar.classList.add('hidden');
+          btn.disabled = false;
+
+          const statusMap = { completed: 'agent-chip-done', error: 'agent-chip-error', no_signals: 'agent-chip-idle' };
+          const finCls = 'chip ' + (statusMap[d.status] || 'agent-chip-done');
+          const finTxt = (d.status || 'done').toUpperCase().replace(/_/g, ' ');
+          badge.className = finCls; badge.textContent = finTxt;
+          if (mbadge) { mbadge.className = finCls; mbadge.textContent = finTxt; }
+
+          // Compact summary strip — only show on manual runs (not silent auto-runs)
+          if (!silent) {
+            const sumText = d.status === 'error'
+              ? `⚠ ${d.error || 'Agent cycle failed'} — check Autonomous Agent log for details.`
+              : (d.summary || (d.status === 'no_signals' ? 'No signals met criteria this cycle.' : 'Cycle complete.'));
+            document.getElementById('agent-summary-text').textContent = sumText;
+            document.getElementById('agent-summary-area').classList.remove('hidden');
+          }
+
+          // Research tab — render as cards
+          const resKeys = Object.keys(d.research || {});
+          if (resKeys.length) {
+            const resEl    = document.getElementById('agent-research-content');
+            const resEmpty = document.getElementById('aa-research-empty');
+            resEl.innerHTML = resKeys.map(k => `
+              <div class="aa-research-card">
+                <div class="aa-research-pair">${k.toUpperCase()}</div>
+                <div class="aa-research-text">${(d.research[k]||'').slice(0, 600)}</div>
+              </div>`).join('');
+            if (resEmpty) resEmpty.classList.add('hidden');
+            document.getElementById('agent-research-details').removeAttribute('hidden');
+          }
+
+          // Decisions tab
+          const decisions = d.decisions || [];
+          const decArea   = document.getElementById('agent-decisions-area');
+          const decEmpty  = document.getElementById('aa-decisions-empty');
+          const cycMeta   = document.getElementById('aa-cycle-meta');
+          decArea.classList.remove('hidden');
+
+          if (decisions.length) {
+            const execMap = {};
+            (d.executions || []).forEach(e => { execMap[e.pair] = e; });
+
+            // Cycle meta bar
+            if (cycMeta) {
+              cycMeta.innerHTML =
+                `<span class="aa-meta-chip">🕐 ${(d.started_at||'').slice(0,16).replace('T',' ')||'Just now'}</span>` +
+                `<span class="aa-meta-chip">📊 ${decisions.length} decision${decisions.length!==1?'s':''}</span>` +
+                `<span class="aa-meta-chip ${(d.executions||[]).length?'aa-meta-executed':''}">⚡ ${(d.executions||[]).length} executed</span>` +
+                `<span class="aa-meta-chip">${d.status==='completed'?'✅ Completed':d.status==='no_signals'?'📭 No signals':'❌ '+d.status}</span>`;
+              cycMeta.classList.remove('hidden');
+            }
+            if (decEmpty) decEmpty.classList.add('hidden');
+
+            const tbody = document.getElementById('agent-decisions-tbody');
+            tbody.innerHTML = decisions.map(dec => {
+              const a      = dec.action || '';
+              const isBuy  = a === 'BUY', isSell = a === 'SELL';
+              const rowCls = isBuy ? 'aa-row-buy' : isSell ? 'aa-row-sell' : '';
+              const actCls = isBuy ? 'chip chip-green' : isSell ? 'chip chip-red' : 'chip';
+              const exec   = execMap[dec.pair];
+              const execCell = exec
+                ? `<span class="chip chip-green" title="Value">✅ $${(exec.result?.trade?.value||0).toFixed(2)}</span>`
+                : (dec.approved ? '<span class="chip" style="background:rgba(255,184,0,.15);color:var(--gold);border:1px solid rgba(255,184,0,.3)">⚠ Failed</span>' : '<span style="color:var(--ink-3);font-size:.75rem">—</span>');
+              const conf    = dec.confidence_assessment || '—';
+              const confNum = parseFloat(conf);
+              const confBar = !isNaN(confNum)
+                ? `<div style="margin-top:3px;height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${Math.min(confNum,100)}%;background:${confNum>=70?'var(--green)':confNum>=50?'var(--gold)':'var(--red)'};border-radius:2px"></div></div>` : '';
+              return `<tr class="${rowCls}">
+                <td><strong>${dec.pair}</strong><div style="font-size:.68rem;color:var(--ink-3);margin-top:2px;">${dec.strategy_profile||'—'} · ${dec.market_regime||'—'}</div></td>
+                <td><span class="${actCls}">${a}</span></td>
+                <td><div>${conf}${!isNaN(confNum)?'%':''}</div>${confBar}</td>
+                <td style="white-space:nowrap">$${dec.amount_usd||'—'}</td>
+                <td style="max-width:150px;white-space:normal;font-size:.73rem;color:var(--ink-2)">${(dec.risk_note||'').slice(0,100)}</td>
+                <td style="max-width:220px;white-space:normal;font-size:.73rem;color:var(--ink-2)">${(dec.rationale||'').slice(0,140)}…</td>
+                <td>${execCell}</td>
+              </tr>`;
+            }).join('');
+
+          } else {
+            if (decEmpty) decEmpty.classList.remove('hidden');
+            if (cycMeta) cycMeta.classList.add('hidden');
+          }
+
+          await loadAgentStatus();
+          await loadLatestSignals();
+          // Immediately reflect any paper trades the agent just executed
+          await refreshPaperPortfolio();
+          if ((d.executions || []).length > 0) loadAnalytics();
+        } catch(err) {
+          bar.classList.add('hidden');
+          btn.disabled = false;
+          badge.className = 'chip agent-chip-error'; badge.textContent = 'ERROR';
+          if (mbadge) { mbadge.className = 'chip agent-chip-error'; mbadge.textContent = 'ERROR'; }
+          if (!silent) {
+            document.getElementById('agent-summary-text').textContent = 'Agent cycle failed: ' + err.message;
+            document.getElementById('agent-summary-area').classList.remove('hidden');
+          }
+          // On manual runs, stop auto on error so the user sees it.
+          // On silent/scheduled runs, keep auto alive — just reschedule the next cycle.
+          if (agentAuto.enabled) {
+            if (silent) {
+              _scheduleNextAgentCycle();   // keep going despite error
+            } else {
+              _stopAgentAuto();            // manual run failed — let user decide
+            }
+          }
+        }
+      }
+
+      document.getElementById('agent-run-btn').addEventListener('click', runAgentCycle);
+      document.getElementById('agent-auto-btn').addEventListener('click', toggleAgentAuto);
+      document.getElementById('agent-auto-freq').addEventListener('change', () => {
+        if (agentAuto.enabled) {
+          // Restart with new frequency
+          _stopAgentAuto();
+          toggleAgentAuto();
+        }
+      });
+
+      async function loadAgentLogs() {
+        const list = document.getElementById('agent-logs-list');
+        list.innerHTML = '<div class="aa-no-data">Loading history…</div>';
+        try {
+          const d = await fetch('/api/autonomous/logs?limit=20').then(r => r.json());
+          const logs = d.logs || [];
+          if (!logs.length) { list.innerHTML = '<div class="aa-no-data">No cycle history yet — run the agent to get started.</div>'; return; }
+          list.innerHTML = logs.map((log, i) => {
+            const decs = log.decisions || [];
+            const excs = log.executions || [];
+            const statusCls = log.status === 'completed' ? 'agent-chip-done'
+              : log.status === 'error' ? 'agent-chip-error' : 'agent-chip-idle';
+            const statusTxt = (log.status || 'unknown').replace(/_/g, ' ').toUpperCase();
+            const ts = (log.started_at || log.cycle_id || '').replace('T', ' ').slice(0, 16);
+            const decHtml = decs.map(dd => {
+              const col = dd.action==='BUY'?'var(--green)':dd.action==='SELL'?'var(--red)':'var(--ink-3)';
+              return `<span style="color:${col};font-weight:700">${dd.action}</span> <strong>${dd.pair}</strong>`;
+            }).join(' &middot; ');
+            const execHtml = excs.length
+              ? `<div class="aa-log-exec">⚡ Executed: ${excs.map(e=>`<strong>${e.pair}</strong> $${e.amount_usd||''}`).join(' · ')}</div>` : '';
+            return `<div class="aa-log-card">
+              <div class="aa-log-header">
+                <span class="aa-log-id">#${logs.length - i} &nbsp;·&nbsp; ${ts} UTC</span>
+                <span class="chip ${statusCls}" style="font-size:.62rem;padding:2px 8px">${statusTxt}</span>
+              </div>
+              <div class="aa-log-summary">${log.summary || decHtml || 'No summary'}</div>
+              ${decs.length ? `<div class="aa-log-decisions">${decHtml}</div>` : ''}
+              ${execHtml}
+            </div>`;
+          }).join('');
+        } catch(e) { list.innerHTML = '<div class="aa-no-data">Failed to load history.</div>'; }
+      }
+
+      // ── Activity Center: load last 20 cycles into AI Decisions + Market Research tabs ──
+      async function loadActivityHistory() {
+        const decCycles = document.getElementById('aa-decisions-cycles');
+        const resCycles = document.getElementById('aa-research-cycles');
+        if (!decCycles && !resCycles) return;   // modal not open yet
+        if (decCycles) decCycles.innerHTML = '<div class="aa-no-data">Loading…</div>';
+        if (resCycles) resCycles.innerHTML = '<div class="aa-no-data">Loading…</div>';
+        try {
+          const d = await fetch('/api/autonomous/history?limit=20').then(r => r.json());
+          const cycles = d.cycles || [];
+          const dcCount = document.getElementById('aa-decisions-count');
+          const rcCount = document.getElementById('aa-research-count');
+          const dcEmpty = document.getElementById('aa-decisions-empty');
+          const rcEmpty = document.getElementById('aa-research-empty');
+          if (dcCount) dcCount.textContent = `${cycles.length} of 20 cycles`;
+          if (rcCount) rcCount.textContent = `${cycles.length} of 20 cycles`;
+          if (!cycles.length) {
+            if (decCycles) decCycles.innerHTML = '';
+            if (resCycles) resCycles.innerHTML = '';
+            if (dcEmpty) dcEmpty.classList.remove('hidden');
+            if (rcEmpty) rcEmpty.classList.remove('hidden');
+            return;
+          }
+          if (dcEmpty) dcEmpty.classList.add('hidden');
+          if (rcEmpty) rcEmpty.classList.add('hidden');
+
+          // ── Render AI Decisions tab ────────────────────────────────────────
+          if (decCycles) decCycles.innerHTML = cycles.map((log, i) => {
+            const n   = cycles.length - i;
+            const ts  = (log.started_at || log.cycle_id || '').replace('T',' ').slice(0,16);
+            const decs = log.decisions || [];
+            const excs = log.executions || [];
+            const execMap = {}; excs.forEach(e => { execMap[e.pair] = e; });
+            const scls = log.status==='completed'?'agent-chip-done':log.status==='error'?'agent-chip-error':'agent-chip-idle';
+            const decRows = decs.length ? decs.map(dec => {
+              const a = dec.action || 'HOLD';
+              const actCls = a==='BUY'?'chip chip-green':a==='SELL'?'chip chip-red':'chip';
+              const rowCls = a==='BUY'?'aa-row-buy':a==='SELL'?'aa-row-sell':'';
+              const exec  = execMap[dec.pair];
+              const execCell = exec
+                ? `<span class="chip chip-green">✅ $${(exec.result?.trade?.value||0).toFixed(2)}</span>`
+                : (dec.approved
+                  ? '<span class="chip" style="color:var(--gold)">⚠ Failed</span>'
+                  : '<span style="color:var(--ink-3)">—</span>');
+              return `<tr class="${rowCls}">
+                <td><strong>${dec.pair||'—'}</strong><div style="font-size:.68rem;color:var(--ink-3);margin-top:2px;">${dec.strategy_profile||'—'} · ${dec.market_regime||'—'}</div></td>
+                <td><span class="${actCls}">${a}</span></td>
+                <td style="font-size:.71rem">${dec.confidence_assessment||'—'}</td>
+                <td style="white-space:nowrap">$${dec.amount_usd||'—'}</td>
+                <td style="max-width:130px;white-space:normal;font-size:.69rem;color:var(--ink-2)">${(dec.risk_note||'').slice(0,80)}</td>
+                <td style="max-width:200px;white-space:normal;font-size:.69rem;color:var(--ink-2)">${(dec.rationale||'').slice(0,130)}…</td>
+                <td>${execCell}</td></tr>`;
+            }).join('') : `<tr><td colspan="7" style="text-align:center;font-size:.73rem;color:var(--ink-3);padding:10px">No decisions this cycle</td></tr>`;
+            return `<div class="aa-cycle-card">
+              <div class="aa-cycle-card-hd" onclick="this.parentElement.classList.toggle('aa-cycle-expanded')">
+                <div class="aa-cycle-card-hd-left">
+                  <span class="aa-cycle-num">#${n}</span>
+                  <span class="aa-cycle-ts">${ts} UTC</span>
+                  <span class="chip ${scls}" style="font-size:.6rem;padding:2px 7px">${(log.status||'?').replace(/_/g,' ').toUpperCase()}</span>
+                </div>
+                <div class="aa-cycle-card-hd-right">
+                  <span class="aa-cycle-hd-summary">${decs.length} decision${decs.length!==1?'s':''}, ${excs.length} executed</span>
+                  <span class="aa-cycle-chevron">▾</span>
+                </div>
+              </div>
+              <div class="aa-cycle-card-body">
+                <div style="font-size:.72rem;color:var(--ink-2);margin-bottom:8px">${log.summary||'—'}</div>
+                <div class="paper-table-wrap" style="max-height:200px">
+                  <table class="paper-table" style="font-size:.72rem">
+                    <thead><tr><th>Pair</th><th>Action</th><th>Confidence</th><th>Size</th><th>Risk</th><th>Rationale</th><th>Exec</th></tr></thead>
+                    <tbody>${decRows}</tbody>
+                  </table>
+                </div>
+              </div>
+            </div>`;
+          }).join('');
+
+          // ── Render Market Research tab ─────────────────────────────────────
+          if (resCycles) resCycles.innerHTML = cycles.map((log, i) => {
+            const n  = cycles.length - i;
+            const ts = (log.started_at || log.cycle_id || '').replace('T',' ').slice(0,16);
+            const rs = log.research_summary || {};
+            const rsKeys = Object.keys(rs);
+            const pairs = (log.scanned_pairs || []).join(', ') || (log.signals_received ? `${log.signals_received} signal(s)` : 'No signals');
+            const resHtml = rsKeys.length ? rsKeys.map(k => `
+              <div class="aa-research-card">
+                <div class="aa-research-pair">${k.toUpperCase()}</div>
+                <div class="aa-research-text">${(rs[k]||'').slice(0,500)}</div>
+              </div>`).join('') : '<div style="color:var(--ink-3);font-size:.74rem;padding:6px">No research captured for this cycle.</div>';
+            return `<div class="aa-cycle-card">
+              <div class="aa-cycle-card-hd" onclick="this.parentElement.classList.toggle('aa-cycle-expanded')">
+                <div class="aa-cycle-card-hd-left">
+                  <span class="aa-cycle-num">#${n}</span>
+                  <span class="aa-cycle-ts">${ts} UTC</span>
+                  <span style="font-size:.69rem;color:var(--ink-3)">${pairs}</span>
+                </div>
+                <div class="aa-cycle-card-hd-right">
+                  <span class="aa-cycle-hd-summary">${rsKeys.join(' · ')||'no research'}</span>
+                  <span class="aa-cycle-chevron">▾</span>
+                </div>
+              </div>
+              <div class="aa-cycle-card-body">
+                <div class="aa-research-content" style="padding:0;gap:8px">${resHtml}</div>
+              </div>
+            </div>`;
+          }).join('');
+
+          // Auto-expand the most recent cycle in both tabs
+          [decCycles, resCycles].forEach(area => {
+            if (!area) return;
+            const first = area.querySelector('.aa-cycle-card');
+            if (first) first.classList.add('aa-cycle-expanded');
+          });
+        } catch(e) {
+          if (decCycles) decCycles.innerHTML = '<div class="aa-no-data">⚠ Failed to load cycle history.</div>';
+          if (resCycles) resCycles.innerHTML = '<div class="aa-no-data">⚠ Failed to load cycle history.</div>';
+        }
+      }
+
+      // ── Agent Modal helpers ───────────────────────────────────────────────
+      function openAgentModal(tabId) {
+        const modal = document.getElementById('agent-modal');
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        // Sync modal badge with main badge
+        const mainBadge  = document.getElementById('agent-status-badge');
+        const modalBadge = document.getElementById('agent-modal-badge');
+        if (modalBadge && mainBadge) {
+          modalBadge.className   = mainBadge.className;
+          modalBadge.textContent = mainBadge.textContent;
+        }
+        // Switch to the requested tab and load history
+        if (tabId) {
+          const btn = modal.querySelector(`.aa-tab[data-tab="${tabId}"]`);
+          if (btn) switchAgentTab(btn);
+        } else {
+          // Default: load history for whichever tab is active
+          loadActivityHistory();
+        }
+      }
+      function closeAgentModal() {
+        document.getElementById('agent-modal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      // ── Strategy Manager Modal ────────────────────────────────────────────
+      let currentStrategies = null;
+      
+      async function openStrategyModal() {
+        const modal = document.getElementById('strategy-modal');
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        await loadStrategies();
+      }
+      
+      function closeStrategyModal() {
+        document.getElementById('strategy-modal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+      
+      function switchStrategyTab(btn) {
+        document.querySelectorAll('#strategy-modal .aa-tab').forEach(t => t.classList.remove('aa-tab-active'));
+        document.querySelectorAll('#strategy-modal .aa-tab-pane').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('aa-tab-active');
+        const pane = document.getElementById(btn.dataset.tab);
+        if (pane) pane.classList.remove('hidden');
+        if (btn.dataset.tab === 'tab-customize') loadStrategyCustomization();
+      }
+
+      function strategyApiUrl(path) {
+        return `${path}${path.includes('?') ? '&' : '?'}ts=${Date.now()}`;
+      }
+      
+      async function loadStrategies() {
+        try {
+          const resp = await fetch(strategyApiUrl('/api/strategy/list'), { cache: 'no-store' });
+          const data = await resp.json();
+          currentStrategies = data;
+
+          const modalLabel = document.getElementById('strategy-modal-label');
+          if (modalLabel) {
+            const total = Array.isArray(data.strategies) ? data.strategies.length : 0;
+            modalLabel.textContent = `Choose a fixed strategy or autonomous mode (${total} available):`;
+          }
+          
+          // Update badge
+          const activeName = data.active || 'unknown';
+          document.getElementById('strategy-active-badge').textContent = activeName.toUpperCase().replace(/_/g, ' ');
+          
+          // Render strategy cards
+          const container = document.getElementById('strategy-cards-container');
+          container.innerHTML = data.strategies.map(s => {
+            const isActive = s.active;
+            const icon = getStrategyIcon(s.id);
+            const autoCandidates = Array.isArray(s.candidate_strategies) && s.candidate_strategies.length
+              ? `<div class="strategy-notes">Auto-picks from: ${escapeHtml(s.candidate_strategies.join(', '))}</div>`
+              : '';
+            return `
+              <div class="strategy-card ${isActive ? 'strategy-card-active' : ''}" data-strategy="${s.id}">
+                <div class="strategy-card-header">
+                  <span class="strategy-icon">${icon}</span>
+                  <div class="strategy-name">${escapeHtml(s.name)}</div>
+                  ${isActive ? '<span class="strategy-badge-active">ACTIVE</span>' : ''}
+                </div>
+                <div class="strategy-desc">${escapeHtml(s.description || '')}</div>
+                <div class="strategy-params">
+                  <div class="strategy-param"><span class="param-label">TP:</span> <span class="param-value green">+${s.tp_pct}%</span></div>
+                  <div class="strategy-param"><span class="param-label">SL:</span> <span class="param-value red">-${s.sl_pct}%</span></div>
+                  <div class="strategy-param"><span class="param-label">Interval:</span> <span class="param-value">${s.check_interval_sec}s</span></div>
+                  <div class="strategy-param"><span class="param-label">Max $:</span> <span class="param-value">$${s.max_per_trade_usd}</span></div>
+                </div>
+                <div class="strategy-meta">
+                  <span>Filter: ${s.coin_filter}</span>
+                  <span>Cycle: ${s.cycle_interval_minutes}m</span>
+                </div>
+                ${autoCandidates}
+                ${s.notes ? `<div class="strategy-notes">${escapeHtml(s.notes)}</div>` : ''}
+                ${!isActive ? `<button class="btn strategy-activate-btn" onclick="switchToStrategy('${s.id}')">Activate</button>` : ''}
+              </div>
+            `;
+          }).join('');
+        } catch (err) {
+          console.error('Failed to load strategies:', err);
+          alert('Failed to load strategies: ' + err.message);
+        }
+      }
+      
+      function getStrategyIcon(id) {
+        const icons = {
+          'autonomous': '🤖',
+          'ultra_scalp': '⚡',
+          'tight_scalp': '🎯',
+          'standard_scalp': '📈',
+          'swing_intraday': '🌊',
+          'swing_daily': '📊',
+          'trend_pullback_swing': '📐',
+          'volatility_breakout': '💥',
+          'range_reversion_majors': '🪃',
+          'stablecoin_arb': '💰',
+          'meme_momentum': '🚀'
+        };
+        return icons[id] || '🎯';
+      }
+      
+      async function switchToStrategy(strategyId) {
+        if (!confirm(`Switch to strategy: ${strategyId}?\n\nActive positions will continue with current TP/SL. New signals will use this strategy.`)) {
+          return;
+        }
+        
+        try {
+          const resp = await fetch('/api/strategy/switch', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({strategy: strategyId})
+          });
+          
+          if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.error || 'Failed to switch');
+          }
+          
+          const data = await resp.json();
+          const strat = data.strategy;
+          alert(`✓ Switched to: ${strat.display_name || strategyId}\n\nTP: +${strat.tp_pct}%  SL: -${strat.sl_pct}%\nCheck interval: ${strat.check_interval_sec}s\nMin Confidence: ${strat.min_confidence}%`);
+          
+          // Reload strategies to update UI
+          await loadStrategies();
+          
+          // Reload agent status to show updated parameters
+          await loadAgentStatus();
+          
+        } catch (err) {
+          console.error('Failed to switch strategy:', err);
+          alert('Failed to switch strategy: ' + err.message);
+        }
+      }
+      
+      async function loadStrategyCustomization() {
+        try {
+          const resp = await fetch(strategyApiUrl('/api/strategy/current'), { cache: 'no-store' });
+          const data = await resp.json();
+          const s = data.strategy;
+          
+          document.getElementById('strat-tp').value = s.tp_pct || 0.3;
+          document.getElementById('strat-sl').value = s.sl_pct || 0.5;
+          document.getElementById('strat-interval').value = s.check_interval_sec || 30;
+          document.getElementById('strat-conf').value = s.min_confidence || 42;
+          document.getElementById('strat-rr').value = s.min_rr || 0.6;
+          document.getElementById('strat-size').value = s.max_per_trade_usd || 200;
+          document.getElementById('strat-hold').value = s.min_hold_minutes || 0;
+          document.getElementById('strat-cycle').value = s.cycle_interval_minutes || 1;
+          document.getElementById('strat-filter').value = s.coin_filter || 'ALL';
+          
+        } catch (err) {
+          console.error('Failed to load strategy details:', err);
+        }
+      }
+      
+      async function saveStrategyCustomization() {
+        const msg = document.getElementById('strat-save-msg');
+        msg.textContent = 'Saving...';
+        msg.style.opacity = '1';
+        msg.style.color = 'var(--cyan)';
+        
+        try {
+          // Get current strategy
+          const currentResp = await fetch(strategyApiUrl('/api/strategy/current'), { cache: 'no-store' });
+          const currentData = await currentResp.json();
+          const strategyName = currentData.strategy.name;
+          
+          // Build updated config
+          const updates = {
+            tp_pct: parseFloat(document.getElementById('strat-tp').value),
+            sl_pct: parseFloat(document.getElementById('strat-sl').value),
+            check_interval_sec: parseInt(document.getElementById('strat-interval').value),
+            min_confidence: parseInt(document.getElementById('strat-conf').value),
+            min_rr: parseFloat(document.getElementById('strat-rr').value),
+            max_per_trade_usd: parseFloat(document.getElementById('strat-size').value),
+            min_hold_minutes: parseInt(document.getElementById('strat-hold').value),
+            cycle_interval_minutes: parseInt(document.getElementById('strat-cycle').value),
+            coin_filter: document.getElementById('strat-filter').value
+          };
+          
+          // Send to backend (you'll need to create an endpoint for this)
+          const resp = await fetch('/api/strategy/update', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({strategy: strategyName, updates})
+          });
+          
+          if (!resp.ok) {
+            throw new Error('Failed to save');
+          }
+          
+          msg.textContent = '✓ Saved successfully!';
+          msg.style.color = 'var(--green)';
+          setTimeout(() => { msg.style.opacity = '0'; }, 3000);
+          
+          // Reload after save
+          await fetch('/api/strategy/reload', {method: 'POST'});
+          
+        } catch (err) {
+          console.error('Failed to save:', err);
+          msg.textContent = '✗ Failed to save';
+          msg.style.color = 'var(--red)';
+          setTimeout(() => { msg.style.opacity = '0'; }, 3000);
+        }
+      }
+
+      // ── Global Settings Modal ────────────────────────────────────────────────
+      async function openSettingsModal() {
+        const modal = document.getElementById('settings-modal');
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        await loadGlobalSettings();
+      }
+      
+      function closeSettingsModal() {
+        document.getElementById('settings-modal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+      
+      async function loadGlobalSettings() {
+        try {
+          const resp = await fetch('/api/settings/global');
+          if (!resp.ok) throw new Error('Failed to load settings');
+          const data = await resp.json();
+          const s = data.settings;
+          
+          // AI Configuration
+          document.getElementById('settings-ai-model').value = s.ai_model || 'anthropic.claude-sonnet-4-20250514';
+          document.getElementById('settings-temperature').value = s.temperature || 0.7;
+          document.getElementById('settings-max-tokens').value = s.max_tokens || 4000;
+          
+          // Trading Configuration
+          document.getElementById('settings-default-strategy').value = s.default_strategy || 'ultra_scalp';
+          document.getElementById('settings-initial-cash').value = s.initial_cash || 10000;
+          document.getElementById('settings-max-positions').value = s.max_positions || 5;
+          document.getElementById('settings-risk-pct').value = s.risk_pct || 2.0;
+          
+          // System Preferences
+          document.getElementById('settings-log-level').value = s.log_level || 'INFO';
+          document.getElementById('settings-theme').value = s.theme || 'dark';
+          document.getElementById('settings-refresh-interval').value = s.refresh_interval || 15;
+          document.getElementById('settings-history-size').value = s.history_size || 20;
+          
+        } catch (err) {
+          console.error('Failed to load settings:', err);
+          alert('Failed to load settings: ' + err.message);
+        }
+      }
+      
+      async function saveGlobalSettings() {
+        const msg = document.getElementById('settings-save-msg');
+        msg.textContent = 'Saving...';
+        msg.style.opacity = '1';
+        msg.style.color = 'var(--cyan)';
+        
+        try {
+          const settings = {
+            // AI Configuration
+            ai_model: document.getElementById('settings-ai-model').value,
+            temperature: parseFloat(document.getElementById('settings-temperature').value),
+            max_tokens: parseInt(document.getElementById('settings-max-tokens').value),
+            
+            // Trading Configuration
+            default_strategy: document.getElementById('settings-default-strategy').value,
+            initial_cash: parseFloat(document.getElementById('settings-initial-cash').value),
+            max_positions: parseInt(document.getElementById('settings-max-positions').value),
+            risk_pct: parseFloat(document.getElementById('settings-risk-pct').value),
+            
+            // System Preferences
+            log_level: document.getElementById('settings-log-level').value,
+            theme: document.getElementById('settings-theme').value,
+            refresh_interval: parseInt(document.getElementById('settings-refresh-interval').value),
+            history_size: parseInt(document.getElementById('settings-history-size').value),
+          };
+          
+          const resp = await fetch('/api/settings/global', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({settings})
+          });
+          
+          if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.error || 'Failed to save');
+          }
+          
+          msg.textContent = '✓ Settings saved successfully!';
+          msg.style.color = 'var(--green)';
+          setTimeout(() => { msg.style.opacity = '0'; }, 3000);
+          
+          // Apply theme immediately if changed
+          const theme = settings.theme;
+          if (theme !== 'auto') {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('tradingbot_theme_v1', theme);
+          }
+          
+        } catch (err) {
+          console.error('Failed to save settings:', err);
+          msg.textContent = '✗ Failed: ' + err.message;
+          msg.style.color = 'var(--red)';
+          setTimeout(() => { msg.style.opacity = '0'; }, 3000);
+        }
+      }
+
+      // Close on Escape key
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeAgentModal();
+          closeStrategyModal();
+          closeSettingsModal();
+          closeChatModal();
+        }
+      });
+      function switchAgentTab(btn) {
+        document.querySelectorAll('.aa-tab').forEach(t => t.classList.remove('aa-tab-active'));
+        document.querySelectorAll('.aa-tab-pane').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('aa-tab-active');
+        const pane = document.getElementById(btn.dataset.tab);
+        if (pane) pane.classList.remove('hidden');
+        if (btn.dataset.tab === 'tab-history') loadAgentLogs();
+        if (btn.dataset.tab === 'tab-decisions' || btn.dataset.tab === 'tab-research') loadActivityHistory();
+      }
+
+      // ── Performance Analytics ─────────────────────────────────────────────
+      async function loadAnalytics() {
+        const upd = document.getElementById('analytics-updated');
+        upd.textContent = 'Loading…';
+        try {
+          const d = await fetch('/api/analytics/performance').then(r => r.json());
+          const fmt2 = v => typeof v === 'number' ? v.toFixed(2) : '—';
+          const fmtPct = v => typeof v === 'number' ? v.toFixed(1) + '%' : '—';
+          const signed = v => (v >= 0 ? '+' : '') + '$' + Math.abs(v || 0).toFixed(4);
+          const regimeClass = rg => {
+            const val = (rg || '').toUpperCase();
+            if (val.includes('RISK_ON') || val.includes('UPTREND') || val.includes('BREAKOUT')) return 'chip chip-green';
+            if (val.includes('RISK_OFF') || val.includes('DOWNTREND') || val.includes('BREAKDOWN')) return 'chip chip-red';
+            if (val.includes('RANGE')) return 'chip chip-gold';
+            return 'chip';
+          };
+
+          const stratChip = document.getElementById('analytics-active-strategy');
+          if (stratChip) {
+            const cs = d.current_strategy || {};
+            stratChip.textContent = `Strategy: ${cs.display_name || cs.name || '—'}`;
+            stratChip.className = 'chip chip-cyan';
+          }
+          const regimeChip = document.getElementById('analytics-market-regime');
+          if (regimeChip) {
+            const mr = d.market_regime || {};
+            regimeChip.textContent = `Regime: ${mr.dominant_regime || '—'}${typeof mr.breadth === 'number' ? ` · breadth ${mr.breadth.toFixed(2)}` : ''}`;
+            regimeChip.className = regimeClass(mr.dominant_regime || '');
+          }
+
+          // Key metrics
+          const wr = d.win_rate ?? 0;
+          const wrEl = document.getElementById('an-win-rate');
+          wrEl.textContent = fmtPct(wr);
+          wrEl.className = 'stat-value ' + (wr >= 50 ? 'green' : wr >= 35 ? 'gold' : 'red');
+          document.getElementById('an-wl').textContent =
+            `W:${d.win_count||0} / L:${d.loss_count||0}`;
+
+          // Total P&L: prefer est_total (cash-based truth) then fall back to round-trip sum
+          const pnl = d.est_total_pnl_usd ?? d.total_pnl ?? 0;
+          const pnlPct = d.est_total_pnl_pct ?? (d.initial_cash ? pnl / d.initial_cash * 100 : 0);
+          const pnlEl = document.getElementById('an-pnl');
+          pnlEl.textContent = (pnl >= 0 ? '+' : '') + '$' + Math.abs(pnl).toFixed(2);
+          pnlEl.className = 'stat-value ' + (pnl >= 0 ? 'green' : 'red');
+          const nTrades = d.completed_round_trips || 0;
+          document.getElementById('an-trips').textContent =
+            `${nTrades} completed ${nTrades === 1 ? 'trade' : 'trades'} · ${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}% return`;
+
+          const pf = d.profit_factor;
+          const pfEl = document.getElementById('an-pf');
+          pfEl.textContent = pf != null ? pf.toFixed(2) : 'N/A';
+          pfEl.className   = 'stat-value ' + (pf && pf >= 1 ? 'green' : 'red');
+          document.getElementById('an-dd').textContent =
+            `DD: -$${fmt2(d.max_drawdown_usd || 0)}`;
+
+          document.getElementById('an-avg').innerHTML =
+            `<span class="green">+$${fmt2(d.avg_win||0)}</span> / <span class="red">$${fmt2(d.avg_loss||0)}</span>`;
+          document.getElementById('an-open').textContent =
+            `${d.open_positions || 0} open pos`;
+
+          // Equity chart
+          drawEquityChart(d.equity_curve || []);
+
+          // Round-trips
+          const rtBody = document.getElementById('analytics-trades-tbody');
+          const trips = (d.round_trips || []).slice(0, 15);
+          if (trips.length) {
+            rtBody.innerHTML = trips.map(r => {
+              const cls = r.pnl >= 0 ? 'outcome-win' : 'outcome-loss';
+              return `<tr>
+                <td>${r.pair}</td>
+                <td style="font-size:.72rem">${r.strategy_profile || '—'}</td>
+                <td><span class="${regimeClass(r.market_regime || '')}">${r.market_regime || '—'}</span></td>
+                <td>$${(r.entry_price||0).toFixed(4)}</td>
+                <td>$${(r.exit_price||0).toFixed(4)}</td>
+                <td>${(r.qty||0).toFixed(4)}</td>
+                <td class="${cls}">${r.pnl >= 0 ? '+' : ''}$${(r.pnl||0).toFixed(4)}</td>
+                <td class="${cls}">${r.pnl_pct >= 0 ? '+' : ''}${(r.pnl_pct||0).toFixed(2)}%</td>
+                <td class="${cls}">${r.outcome||''}</td>
+                <td>${(r.closed_at||'').slice(0,16)}</td>
+              </tr>`;
+            }).join('');
+          } else {
+            rtBody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--ink-3);padding:14px;">No closed trades yet — buy and sell a position to see analytics.</td></tr>';
+          }
+
+          // Per-pair stats
+          const pBody = document.getElementById('analytics-pairs-tbody');
+          const pStats = Object.entries(d.pair_stats || {}).sort((a,b) => b[1].total_pnl - a[1].total_pnl);
+          pBody.innerHTML = pStats.map(([pair, s]) => {
+            const cls = s.total_pnl >= 0 ? 'green' : 'red';
+            return `<tr>
+              <td><strong>${pair}</strong></td>
+              <td>${s.trades||0}</td>
+              <td>${fmtPct(s.win_rate||0)}</td>
+              <td class="${cls}">${s.total_pnl >= 0 ? '+' : ''}$${(s.total_pnl||0).toFixed(4)}</td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:10px;">No data yet</td></tr>';
+
+          const sBody = document.getElementById('analytics-strategy-tbody');
+          const sStats = Object.entries(d.strategy_stats || {}).sort((a,b) => b[1].total_pnl - a[1].total_pnl);
+          sBody.innerHTML = sStats.map(([name, s]) => {
+            const cls = s.total_pnl >= 0 ? 'green' : 'red';
+            return `<tr>
+              <td><strong>${name}</strong></td>
+              <td>${s.trades||0}</td>
+              <td>${fmtPct(s.win_rate||0)}</td>
+              <td class="${cls}">${signed(s.avg_pnl||0)}</td>
+              <td class="${cls}">${signed(s.total_pnl||0)}</td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:10px;">No strategy data yet</td></tr>';
+
+          const rBody = document.getElementById('analytics-regime-tbody');
+          const rStats = Object.entries(d.regime_stats || {}).sort((a,b) => b[1].total_pnl - a[1].total_pnl);
+          rBody.innerHTML = rStats.map(([name, s]) => {
+            const cls = s.total_pnl >= 0 ? 'green' : 'red';
+            return `<tr>
+              <td><span class="${regimeClass(name)}">${name}</span></td>
+              <td>${s.trades||0}</td>
+              <td>${fmtPct(s.win_rate||0)}</td>
+              <td class="${cls}">${signed(s.total_pnl||0)}</td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:10px;">No regime data yet</td></tr>';
+
+          const sessBody = document.getElementById('analytics-session-tbody');
+          const sessStats = Object.entries(d.session_stats || {}).sort((a,b) => b[1].total_pnl - a[1].total_pnl);
+          sessBody.innerHTML = sessStats.map(([name, s]) => {
+            const cls = s.total_pnl >= 0 ? 'green' : 'red';
+            return `<tr>
+              <td><strong>${name}</strong></td>
+              <td>${s.trades||0}</td>
+              <td>${fmtPct(s.win_rate||0)}</td>
+              <td class="${cls}">${signed(s.total_pnl||0)}</td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:10px;">No session data yet</td></tr>';
+
+          // Evolution suggestions
+          const evo = d.evolution || {};
+          const evoArea = document.getElementById('analytics-evolution-area');
+          const evoContent = document.getElementById('analytics-evolution-content');
+          const suggestions = (evo.suggestions || []);
+          if (suggestions.length && d.completed_round_trips >= 5) {
+            evoContent.innerHTML = suggestions.map(s =>
+              `<div class="evolution-suggestion">💡 ${s}</div>`
+            ).join('');
+            if (evo.applied) {
+              evoContent.innerHTML += '<div class="evolution-suggestion" style="background:rgba(0,232,121,0.08);border-color:rgba(0,232,121,0.25);">✅ Parameters auto-adjusted and saved.</div>';
+            }
+            evoArea.removeAttribute('hidden');
+          } else {
+            evoArea.setAttribute('hidden', '');
+          }
+
+          upd.textContent = 'Updated: ' + new Date().toLocaleTimeString();
+        } catch(e) {
+          console.warn('Analytics load error', e);
+          upd.textContent = 'Load failed';
+        }
+      }
+
+      function drawEquityChart(equityCurve) {
+        const canvas = document.getElementById('equity-chart');
+        if (!canvas || !equityCurve.length) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.offsetWidth || 600;
+        const H = 80;
+        canvas.width  = W;
+        canvas.height = H;
+        ctx.clearRect(0, 0, W, H);
+
+        const vals = equityCurve.map(p => p.equity);
+        const min  = Math.min(...vals);
+        const max  = Math.max(...vals);
+        const range = max - min || 1;
+        const pad  = 6;
+
+        // Background
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() || '#1a1d26';
+        ctx.fillRect(0, 0, W, H);
+
+        // Zero / baseline
+        const zeroY = H - pad - ((10000 - min) / range) * (H - 2 * pad);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(0, zeroY); ctx.lineTo(W, zeroY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Equity line
+        const x = i => pad + (i / (vals.length - 1)) * (W - 2 * pad);
+        const y = v => H - pad - ((v - min) / range) * (H - 2 * pad);
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, H);
+        const lastVal = vals[vals.length - 1];
+        const color = lastVal >= 10000 ? '0,232,121' : '255,77,106';
+        gradient.addColorStop(0, `rgba(${color},0.3)`);
+        gradient.addColorStop(1, `rgba(${color},0.02)`);
+
+        ctx.beginPath();
+        ctx.moveTo(x(0), y(vals[0]));
+        vals.forEach((v, i) => { if (i > 0) ctx.lineTo(x(i), y(v)); });
+        ctx.lineTo(x(vals.length - 1), H);
+        ctx.lineTo(x(0), H);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(x(0), y(vals[0]));
+        vals.forEach((v, i) => { if (i > 0) ctx.lineTo(x(i), y(v)); });
+        ctx.strokeStyle = `rgba(${color},0.9)`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Last price label
+        const last = vals[vals.length - 1];
+        ctx.fillStyle = `rgba(${color},0.9)`;
+        ctx.font = '11px monospace';
+        ctx.fillText(`$${last.toFixed(2)}`, W - 72, y(last) - 4);
+      }
+
+      init();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+freqtrade>=2024.10
+ccxt>=4.4.0
+pandas>=2.2.0
+numpy>=1.26.0
+ta>=0.11.0
+requests>=2.32.0
+feedparser>=6.0.11
+APScheduler>=3.10.4
+python-dotenv>=1.0.1
+openai>=1.66.0
+websockets>=15.0
+fastapi>=0.115.0
+uvicorn>=0.34.0
+jinja2>=3.1.6
+
+# MCP server + browser/market tools
+# mcp>=1.0.0  # Requires Python >=3.10 — install manually if using Python 3.10+
+playwright>=1.40.0
+beautifulsoup4>=4.12.0
+duckduckgo-search>=6.0.0
+yfinance>=0.2.40

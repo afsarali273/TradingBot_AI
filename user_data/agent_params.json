@@ -1,0 +1,18 @@
+{
+  "max_per_trade_usd": 700.0,
+  "min_confidence": 46,
+  "min_rr": 0.85,
+  "approved_regimes": [
+    "UPTREND",
+    "DOWNTREND",
+    "RANGING",
+    "NEUTRAL",
+    "BREAKOUT"
+  ],
+  "auto_execute": true,
+  "auto_cycle_minutes": 5,
+  "max_open_positions": 4,
+  "risk_per_trade_pct": 0.01,
+  "min_hold_minutes": 10,
+  "server_auto_enabled": true
+}

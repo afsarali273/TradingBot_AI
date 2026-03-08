@@ -1,0 +1,412 @@
+{
+  "_meta": {
+    "description": "Trading strategy templates \u2014 switch active_strategy to change behavior",
+    "last_updated": "2026-03-08",
+    "how_to_use": "Set 'active_strategy' to one of the strategy names below"
+  },
+  "active_strategy": "autonomous",
+  "strategies": {
+    "autonomous": {
+      "name": "Autonomous Multi-Strategy",
+      "description": "Meta-strategy mode. For each cycle and each coin, the bot evaluates multiple real strategies and automatically selects the best-fitting setup.",
+      "signal_style": "autonomous",
+      "tp_pct": 2.0,
+      "sl_pct": 1.3,
+      "check_interval_sec": 30,
+      "min_confidence": 46,
+      "min_rr": 0.85,
+      "max_per_trade_usd": 700,
+      "min_hold_minutes": 10,
+      "coin_filter": "ALL",
+      "preferred_pairs": null,
+      "approved_regimes": [
+        "UPTREND",
+        "DOWNTREND",
+        "RANGING",
+        "NEUTRAL",
+        "BREAKOUT"
+      ],
+      "entry_timeframe": "1h",
+      "trend_timeframe": "6h",
+      "scan_limit": 24,
+      "long_only": false,
+      "candidate_strategies": [
+        "tight_scalp",
+        "swing_intraday",
+        "trend_pullback_swing",
+        "volatility_breakout",
+        "range_reversion_majors",
+        "stablecoin_arb",
+        "meme_momentum"
+      ],
+      "max_open_positions": 4,
+      "risk_per_trade_pct": 0.01,
+      "cycle_interval_minutes": 10,
+      "notes": "Keeps the original strategy switcher intact, but when this mode is active the signal engine auto-selects the strongest strategy per pair and per cycle. Trades are still tagged with the actual chosen strategy for analytics."
+    },
+    "ultra_scalp": {
+      "name": "Ultra Scalp (30s-5min)",
+      "description": "Fastest exits, tightest targets. Good for high-volume pairs and stablecoins.",
+      "signal_style": "micro_scalp",
+      "tp_pct": 0.3,
+      "sl_pct": 0.5,
+      "check_interval_sec": 30,
+      "min_confidence": 42,
+      "min_rr": 0.6,
+      "max_per_trade_usd": 200,
+      "min_hold_minutes": 0,
+      "coin_filter": "ALL",
+      "preferred_pairs": [
+        "USDT/USD",
+        "BTC/USD",
+        "ETH/USD",
+        "SOL/USD",
+        "BNB/USD"
+      ],
+      "approved_regimes": [
+        "UPTREND",
+        "DOWNTREND",
+        "NEUTRAL"
+      ],
+      "entry_timeframe": "15m",
+      "trend_timeframe": "1h",
+      "scan_limit": 10,
+      "long_only": false,
+      "cycle_interval_minutes": 1,
+      "notes": "Targets 0.3% profit. Best for liquid pairs. High trade frequency."
+    },
+    "tight_scalp": {
+      "name": "Tight Scalp (5-15min)",
+      "description": "Quick exits with slightly more breathing room. Good for trending coins.",
+      "signal_style": "tight_scalp",
+      "tp_pct": 0.5,
+      "sl_pct": 0.8,
+      "check_interval_sec": 30,
+      "min_confidence": 45,
+      "min_rr": 0.75,
+      "max_per_trade_usd": 300,
+      "min_hold_minutes": 0,
+      "coin_filter": "EXCLUDE_STABLE",
+      "preferred_pairs": [
+        "BTC/USD",
+        "ETH/USD",
+        "SOL/USD",
+        "AVAX/USD",
+        "LINK/USD"
+      ],
+      "approved_regimes": [
+        "UPTREND",
+        "DOWNTREND",
+        "NEUTRAL"
+      ],
+      "entry_timeframe": "15m",
+      "trend_timeframe": "1h",
+      "scan_limit": 12,
+      "long_only": false,
+      "cycle_interval_minutes": 2,
+      "notes": "Targets 0.5% profit. Filters out stablecoins. Medium frequency."
+    },
+    "standard_scalp": {
+      "name": "Standard Scalp (15-60min)",
+      "description": "Classic scalping with 1% targets. Balanced risk/reward.",
+      "signal_style": "standard_scalp",
+      "tp_pct": 1.0,
+      "sl_pct": 1.2,
+      "check_interval_sec": 30,
+      "min_confidence": 48,
+      "min_rr": 0.85,
+      "max_per_trade_usd": 400,
+      "min_hold_minutes": 5,
+      "coin_filter": "HIGH_VOLUME_ONLY",
+      "preferred_pairs": [
+        "BTC/USD",
+        "ETH/USD",
+        "SOL/USD",
+        "XRP/USD",
+        "DOGE/USD"
+      ],
+      "approved_regimes": [
+        "UPTREND",
+        "DOWNTREND",
+        "RANGING",
+        "NEUTRAL"
+      ],
+      "entry_timeframe": "15m",
+      "trend_timeframe": "1h",
+      "scan_limit": 12,
+      "long_only": false,
+      "min_signal_score": 2.7,
+      "cycle_interval_minutes": 5,
+      "notes": "Targets 1% profit. Only high-volume coins. Lower frequency, higher quality."
+    },
+    "swing_intraday": {
+      "name": "Intraday Swing (1-6 hours)",
+      "description": "Hold positions for hours within same day. Larger targets.",
+      "signal_style": "trend_continuation",
+      "tp_pct": 2.0,
+      "sl_pct": 2.5,
+      "check_interval_sec": 60,
+      "min_confidence": 52,
+      "min_rr": 1.0,
+      "max_per_trade_usd": 500,
+      "min_hold_minutes": 30,
+      "coin_filter": "TRENDING_ONLY",
+      "preferred_pairs": null,
+      "approved_regimes": [
+        "UPTREND",
+        "DOWNTREND"
+      ],
+      "entry_timeframe": "1h",
+      "trend_timeframe": "6h",
+      "scan_limit": 18,
+      "long_only": false,
+      "min_adx": 20,
+      "cycle_interval_minutes": 15,
+      "notes": "Targets 2% profit. Uses MCP trending coins. Lower frequency."
+    },
+    "swing_daily": {
+      "name": "Daily Swing (6-24 hours)",
+      "description": "Original strategy. Hold overnight for larger moves.",
+      "signal_style": "position_swing",
+      "tp_pct": 3.5,
+      "sl_pct": 4.0,
+      "check_interval_sec": 60,
+      "min_confidence": 55,
+      "min_rr": 1.2,
+      "max_per_trade_usd": 600,
+      "min_hold_minutes": 120,
+      "coin_filter": "TRENDING_ONLY",
+      "preferred_pairs": null,
+      "approved_regimes": [
+        "UPTREND",
+        "DOWNTREND"
+      ],
+      "entry_timeframe": "2h",
+      "trend_timeframe": "1d",
+      "scan_limit": 16,
+      "long_only": false,
+      "min_adx": 22,
+      "cycle_interval_minutes": 30,
+      "notes": "Targets 3.5% profit. Conservative, high-conviction only."
+    },
+    "trend_pullback_swing": {
+      "name": "Trend Pullback Swing",
+      "description": "Primary strategy. Buys strong trends on controlled pullbacks into EMA support with RSI reset.",
+      "signal_style": "trend_pullback",
+      "tp_pct": 2.4,
+      "sl_pct": 1.2,
+      "check_interval_sec": 45,
+      "min_confidence": 58,
+      "min_rr": 1.4,
+      "max_per_trade_usd": 850,
+      "min_hold_minutes": 45,
+      "coin_filter": "TRENDING_ONLY",
+      "preferred_pairs": [
+        "BTC/USD",
+        "ETH/USD",
+        "SOL/USD",
+        "LINK/USD",
+        "AVAX/USD",
+        "SUI/USD"
+      ],
+      "approved_regimes": [
+        "UPTREND",
+        "NEUTRAL"
+      ],
+      "entry_timeframe": "1h",
+      "trend_timeframe": "6h",
+      "scan_limit": 20,
+      "long_only": true,
+      "pullback_buy_zone_pct": 1.3,
+      "min_adx": 20,
+      "min_signal_score": 3.1,
+      "cycle_interval_minutes": 15,
+      "notes": "Core account-growth strategy. Focuses on trend continuation after RSI/EMA reset. Best fit for steady compounding with controlled risk."
+    },
+    "volatility_breakout": {
+      "name": "Volatility Breakout",
+      "description": "Captures post-compression breakouts with ATR expansion and volume confirmation.",
+      "signal_style": "volatility_breakout",
+      "tp_pct": 3.2,
+      "sl_pct": 1.6,
+      "check_interval_sec": 45,
+      "min_confidence": 56,
+      "min_rr": 1.5,
+      "max_per_trade_usd": 700,
+      "min_hold_minutes": 30,
+      "coin_filter": "TRENDING_ONLY",
+      "preferred_pairs": null,
+      "approved_regimes": [
+        "UPTREND",
+        "DOWNTREND",
+        "NEUTRAL"
+      ],
+      "entry_timeframe": "1h",
+      "trend_timeframe": "6h",
+      "scan_limit": 22,
+      "long_only": false,
+      "breakout_lookback_bars": 20,
+      "squeeze_window_bars": 12,
+      "breakout_buffer_pct": 0.25,
+      "min_volume_ratio": 1.35,
+      "min_atr_pct": 1.1,
+      "min_signal_score": 3.0,
+      "cycle_interval_minutes": 15,
+      "notes": "Designed for expansion phases after squeeze. Best on liquid, news-driven movers. Strong complement to pullback swing."
+    },
+    "range_reversion_majors": {
+      "name": "Range Reversion Majors",
+      "description": "Defensive mean-reversion strategy for BTC, ETH, SOL and other majors during low-trend conditions.",
+      "signal_style": "range_reversion",
+      "tp_pct": 1.1,
+      "sl_pct": 0.7,
+      "check_interval_sec": 45,
+      "min_confidence": 54,
+      "min_rr": 1.2,
+      "max_per_trade_usd": 650,
+      "min_hold_minutes": 20,
+      "coin_filter": "EXCLUDE_STABLE",
+      "preferred_pairs": [
+        "BTC/USD",
+        "ETH/USD",
+        "SOL/USD",
+        "XRP/USD",
+        "ADA/USD",
+        "LINK/USD"
+      ],
+      "approved_regimes": [
+        "RANGING",
+        "NEUTRAL"
+      ],
+      "entry_timeframe": "1h",
+      "trend_timeframe": "6h",
+      "scan_limit": 10,
+      "long_only": false,
+      "use_preferred_only": true,
+      "max_adx": 18,
+      "min_signal_score": 2.8,
+      "cycle_interval_minutes": 10,
+      "notes": "Used when broad market lacks trend. Seeks Bollinger/RSI mean reversion on majors only. Low-drama defensive strategy."
+    },
+    "stablecoin_arb": {
+      "name": "Stablecoin Micro-Arb",
+      "description": "Ultra-tight trading on stablecoins only. Exploits micro-movements.",
+      "signal_style": "micro_arb",
+      "tp_pct": 0.15,
+      "sl_pct": 0.25,
+      "check_interval_sec": 15,
+      "min_confidence": 38,
+      "min_rr": 0.5,
+      "max_per_trade_usd": 500,
+      "min_hold_minutes": 0,
+      "coin_filter": "STABLE_ONLY",
+      "preferred_pairs": [
+        "USDT/USD",
+        "USDC/USD",
+        "USDS/USD",
+        "DAI/USD"
+      ],
+      "approved_regimes": [
+        "RANGING"
+      ],
+      "entry_timeframe": "5m",
+      "trend_timeframe": "1h",
+      "scan_limit": 6,
+      "long_only": false,
+      "cycle_interval_minutes": 1,
+      "notes": "Targets 0.15% on stablecoins. Very fast. Requires tight spreads."
+    },
+    "meme_momentum": {
+      "name": "Meme Coin Momentum",
+      "description": "High-risk, high-reward on ALL meme coins. Wide stops for volatility. Auto-discovers trending memes.",
+      "signal_style": "meme_momentum",
+      "tp_pct": 5.0,
+      "sl_pct": 3.0,
+      "check_interval_sec": 45,
+      "min_confidence": 50,
+      "min_rr": 1.5,
+      "max_per_trade_usd": 100,
+      "min_hold_minutes": 10,
+      "coin_filter": "MEME_ONLY",
+      "preferred_pairs": [
+        "PEPE/USD",
+        "WIF/USD",
+        "BONK/USD",
+        "SHIB/USD",
+        "DOGE/USD",
+        "TRUMP/USD",
+        "FLOKI/USD"
+      ],
+      "approved_regimes": [
+        "UPTREND",
+        "BREAKOUT",
+        "NEUTRAL"
+      ],
+      "entry_timeframe": "15m",
+      "trend_timeframe": "1h",
+      "scan_limit": 18,
+      "long_only": true,
+      "min_volume_ratio": 1.4,
+      "min_atr_pct": 2.5,
+      "min_signal_score": 3.0,
+      "cycle_interval_minutes": 10,
+      "notes": "Targets 5% on meme coins. MCP tool discovers ALL trending meme coins dynamically (not limited to preferred_pairs list). CoinSelector automatically prioritizes high-volatility memes (60% weight on volatility). Meme boost scales from 1.2x-1.8x based on intraday volatility. Minimum $500k volume for liquidity. Higher risk, smaller position size."
+    }
+  },
+  "coin_filters": {
+    "_description": "Predefined coin filter modes used by strategies",
+    "ALL": {
+      "description": "All tradeable coins on Coinbase",
+      "exclude": [],
+      "min_volume_24h_usd": 0
+    },
+    "EXCLUDE_STABLE": {
+      "description": "All except stablecoins",
+      "exclude": [
+        "USDT",
+        "USDC",
+        "USDS",
+        "USDE",
+        "DAI",
+        "TUSD",
+        "USDP",
+        "GUSD",
+        "PYUSD",
+        "BUSD",
+        "FDUSD",
+        "PAXG"
+      ],
+      "min_volume_24h_usd": 0
+    },
+    "STABLE_ONLY": {
+      "description": "Stablecoins only",
+      "include": [
+        "USDT",
+        "USDC",
+        "USDS",
+        "USDE",
+        "DAI",
+        "TUSD",
+        "USDP"
+      ],
+      "min_volume_24h_usd": 0
+    },
+    "HIGH_VOLUME_ONLY": {
+      "description": "Minimum $50M daily volume",
+      "exclude": [],
+      "min_volume_24h_usd": 50000000
+    },
+    "TRENDING_ONLY": {
+      "description": "Uses MCP tool + CoinSelector (3-stage pipeline)",
+      "mode": "mcp_pipeline",
+      "exclude": []
+    },
+    "MEME_ONLY": {
+      "description": "Meme coins with dynamic discovery via MCP + CoinSelector volatility boost",
+      "mode": "mcp_pipeline",
+      "exclude": [],
+      "min_volume_24h_usd": 500000,
+      "notes": "Uses MCP tool to discover ALL trending meme coins dynamically (not limited to hardcoded list). CoinSelector applies 1.2x-1.8x volatility boost to known meme tickers. Minimum $500k volume ensures liquidity."
+    }
+  }
+}

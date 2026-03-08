@@ -1,0 +1,9 @@
+{
+  "signals": [],
+  "scanned": 5,
+  "top_n": 10,
+  "strategy_profile": "stablecoin_arb",
+  "autonomous_mode": false,
+  "candidate_strategies": [],
+  "generated_at": "2026-03-08T15:35:28.914392+00:00"
+}

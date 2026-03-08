@@ -1,0 +1,130 @@
+{
+  "cash": 10005.668839187292,
+  "initial_cash": 10000.0,
+  "positions": {
+    "USDT/USD": {
+      "qty": -100.0,
+      "avg_price": 1.0,
+      "entry_price": 1.0,
+      "total_cost": -100.0,
+      "tp_pct": 5.0,
+      "sl_pct": 3.0,
+      "opened_at": "2026-03-08T09:45:37.502357+00:00",
+      "partial_tp_pct": 0.0,
+      "partial_close_fraction": 0.0,
+      "trailing_activation_pct": 0.0,
+      "trailing_gap_pct": 0.0,
+      "partial_taken": false,
+      "trailing_active": false,
+      "trail_stop_price": null,
+      "max_price": null,
+      "min_price": 1.00002
+    },
+    "USDS/USD": {
+      "qty": 99.9900009999,
+      "avg_price": 1.0001,
+      "total_cost": 100.0,
+      "entry_price": 1.0001,
+      "tp_pct": 5.0,
+      "sl_pct": 3.0,
+      "opened_at": "2026-03-08T09:45:41.219639+00:00",
+      "partial_tp_pct": 0.0,
+      "partial_close_fraction": 0.0,
+      "trailing_activation_pct": 0.0,
+      "trailing_gap_pct": 0.0,
+      "partial_taken": false,
+      "trailing_active": false,
+      "trail_stop_price": null,
+      "max_price": 1.0002,
+      "min_price": null
+    }
+  },
+  "trades": [
+    {
+      "id": "295dfe7f",
+      "timestamp": "2026-03-08T09:45:37.502417+00:00",
+      "pair": "USDT/USD",
+      "side": "sell",
+      "qty": 100.0,
+      "price": 1.0,
+      "value": 100.0,
+      "source": "autonomous_agent"
+    },
+    {
+      "id": "8207fc06",
+      "timestamp": "2026-03-08T09:45:41.219744+00:00",
+      "pair": "USDS/USD",
+      "side": "buy",
+      "qty": 99.9900009999,
+      "price": 1.0001,
+      "value": 100.0,
+      "source": "autonomous_agent"
+    },
+    {
+      "id": "d65f72df",
+      "timestamp": "2026-03-08T10:36:20.761962+00:00",
+      "pair": "SUI/USD",
+      "side": "sell",
+      "qty": 110.4484205875856,
+      "price": 0.9054,
+      "value": 100.0,
+      "source": "autonomous_agent"
+    },
+    {
+      "id": "d438b567",
+      "timestamp": "2026-03-08T10:46:04.565301+00:00",
+      "pair": "AAVE/USD",
+      "side": "sell",
+      "qty": 0.9181050312155711,
+      "price": 108.92,
+      "value": 100.0,
+      "source": "autonomous_agent"
+    },
+    {
+      "id": "70540344",
+      "timestamp": "2026-03-08T11:05:21.215477+00:00",
+      "pair": "ADA/USDT",
+      "side": "sell",
+      "qty": 390.16777214202114,
+      "price": 0.2563,
+      "value": 100.0,
+      "source": "autonomous_agent"
+    },
+    {
+      "id": "e0953f9a",
+      "timestamp": "2026-03-08T13:40:40.962885+00:00",
+      "pair": "ADA/USDT",
+      "side": "buy",
+      "qty": 390.16777214202114,
+      "price": 0.2516,
+      "value": 98.16621147093251,
+      "entry_price": 0.2563,
+      "pnl": 1.8338,
+      "pnl_pct": 1.8338
+    },
+    {
+      "id": "8e398911",
+      "timestamp": "2026-03-08T13:41:18.417137+00:00",
+      "pair": "AAVE/USD",
+      "side": "buy",
+      "qty": 0.9181050312155711,
+      "price": 106.8,
+      "value": 98.05361733382298,
+      "entry_price": 108.92,
+      "pnl": 1.9464,
+      "pnl_pct": 1.9464
+    },
+    {
+      "id": "f9587264",
+      "timestamp": "2026-03-08T13:41:56.162587+00:00",
+      "pair": "SUI/USD",
+      "side": "buy",
+      "qty": 110.4484205875856,
+      "price": 0.8883,
+      "value": 98.11133200795229,
+      "entry_price": 0.9054,
+      "pnl": 1.8887,
+      "pnl_pct": 1.8887
+    }
+  ]
+}

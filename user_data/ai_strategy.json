@@ -1,0 +1,16 @@
+{
+  "pairs": [
+    "BTC/USD",
+    "ETH/USD",
+    "XRP/USD",
+    "SOL/USD",
+    "ZEC/USD"
+  ],
+  "timeframe": "1m",
+  "target_profit": 0.01,
+  "stop_loss": 0.01,
+  "confidence_threshold": 0.7,
+  "max_daily_loss": 0.01,
+  "max_daily_profit": 0.05,
+  "updated_at": "2026-03-08T15:35:00.002822+00:00"
+}

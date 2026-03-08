@@ -1,0 +1,98 @@
+{
+  "last_cycle": {
+    "cycle_id": "20260308T135503Z",
+    "started_at": "2026-03-08T13:55:03.141169+00:00",
+    "signals_received": 5,
+    "scanned_pairs": [
+      "USDT/USD",
+      "USDS/USD",
+      "SUI/USD",
+      "HYPE/USD",
+      "ZEC/USD"
+    ],
+    "research_keys": [
+      "prices",
+      "news",
+      "reddit",
+      "macro"
+    ],
+    "research_summary": {
+      "prices": "**Live Crypto Prices (CoinGecko)**\n\n\u2022 : not found on CoinGecko\n\u2022 ZEC: not found on CoinGecko\n\u2022 SUI: not found on CoinGecko\n\u2022 HYPE: not found on CoinGecko\n\u2022 USDS: not found on CoinGecko",
+      "news": "**Latest crypto news: USDT ZEC SUI crypto trading signal**\n- [CoinTelegraph] [AI agent attempts unauthorized crypto mining during training, reseachers say](https://cointelegraph.com/news/ai-agent-attempts-crypto-mining-during-training-researchers-say?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)\n- [CoinTelegraph] [Here\u2019s what happened in crypto today](https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)\n- [CoinTelegraph] [Crypto Fear and Greed Index falls back down to 'extreme fear' levels](http",
+      "reddit": "**Latest crypto news: USDT ZEC SUI HYPE price prediction today**\n- [CoinTelegraph] [AI agent attempts unauthorized crypto mining during training, reseachers say](https://cointelegraph.com/news/ai-agent-attempts-crypto-mining-during-training-researchers-say?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)\n- [CoinTelegraph] [Here\u2019s what happened in crypto today](https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound)\n- [CoinTelegraph] [Crypto Fear and Greed Index falls back down to 'extreme fear' levels",
+      "macro": "No results found for: crypto market risk sentiment today USDT ZEC"
+    },
+    "decisions": [
+      {
+        "pair": "USDT/USD",
+        "action": "HOLD",
+        "approved": false,
+        "amount_usd": 0,
+        "confidence_assessment": "moderate",
+        "rationale": "While the signal shows a short-term uptrend with EMA alignment and a high R:R ratio, the elevated RSI and proximity to resistance suggest limited upside. Negative news sentiment further reduces conviction.",
+        "risk_note": "Primary risk is limited upside potential due to resistance and negative sentiment.",
+        "expected_outcome": "Expected P&L scenario is minimal due to tight range and low volatility."
+      },
+      {
+        "pair": "USDS/USD",
+        "action": "HOLD",
+        "approved": false,
+        "amount_usd": 0,
+        "confidence_assessment": "moderate",
+        "rationale": "Despite strong EMA alignment and a bullish MACD crossover, the negative news sentiment and proximity to resistance cap the potential for significant gains. The R:R ratio is acceptable but not compelling.",
+        "risk_note": "Primary risk is resistance overhead and negative sentiment limiting upside.",
+        "expected_outcome": "Expected P&L scenario is moderate gains, but risk of reversal near resistance."
+      },
+      {
+        "pair": "SUI/USD",
+        "action": "HOLD",
+        "approved": false,
+        "amount_usd": 0,
+        "confidence_assessment": "strong",
+        "rationale": "Although the downtrend is confirmed with strong EMA alignment and volume spike, the R:R ratio is below the acceptable threshold of 1.5, making the trade unattractive.",
+        "risk_note": "Primary risk is unfavorable R:R ratio despite strong trend confirmation.",
+        "expected_outcome": "Expected P&L scenario is limited due to poor risk-reward dynamics."
+      },
+      {
+        "pair": "HYPE/USD",
+        "action": "HOLD",
+        "approved": false,
+        "amount_usd": 0,
+        "confidence_assessment": "weak",
+        "rationale": "The ranging market and low ADX indicate weak trend strength. Overbought StochRSI and price at upper Bollinger Band suggest a potential pullback, but the R:R ratio is unattractive.",
+        "risk_note": "Primary risk is low conviction due to weak trend and poor R:R ratio.",
+        "expected_outcome": "Expected P&L scenario is minimal due to lack of strong directional bias."
+      },
+      {
+        "pair": "ZEC/USD",
+        "action": "HOLD",
+        "approved": false,
+        "amount_usd": 0,
+        "confidence_assessment": "moderate",
+        "rationale": "While the downtrend is supported by EMA alignment and high ADX, the recovering RSI and bullish MACD histogram expansion reduce conviction. The R:R ratio is also below the acceptable threshold.",
+        "risk_note": "Primary risk is potential reversal due to improving momentum indicators.",
+        "expected_outcome": "Expected P&L scenario is limited due to conflicting signals and poor R:R ratio."
+      }
+    ],
+    "executions": [],
+    "errors": [],
+    "status": "completed",
+    "ended_at": "2026-03-08T13:55:14.938517+00:00",
+    "summary": "Processed 5 signals \u2192 5 AI decisions \u2192 0 approved \u2192 0 executed."
+  },
+  "params": {
+    "max_per_trade_usd": 100.0,
+    "min_confidence": 50,
+    "min_rr": 1.5,
+    "approved_regimes": [
+      "UPTREND",
+      "DOWNTREND",
+      "RANGING"
+    ],
+    "auto_execute": true,
+    "auto_cycle_minutes": 1,
+    "min_hold_minutes": 10,
+    "server_auto_enabled": true
+  },
+  "updated_at": "2026-03-08T13:55:14.938701+00:00"
+}

@@ -106,3 +106,5 @@ node_modules/
 coverage/
 dist/
 build/
+
+user_data/github_oauth_token.json

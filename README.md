@@ -1,187 +1,123 @@
-# AI-Enhanced Crypto Trading Assistant (Freqtrade + Coinbase + GitHub Copilot OAuth)
+# TradingBot — AI-Enhanced Crypto Trading Assistant
 
-Complete MVP that uses Freqtrade for execution, AI modules for signal generation, GitHub OAuth for authentication, and GitHub Models (Copilot ecosystem) as the primary AI provider.
+Lightweight trading assistant combining AI-driven signal discovery with Freqtrade execution and a small FastAPI dashboard. This repository is an experimental, developer-focused sandbox for building and testing algorithmic ideas in paper (simulated) or live mode.
 
-## Full Folder Structure
+## What's new (2026-03-08)
 
-```text
-TradingBot/
-├── .env.example
-├── README.md
-├── requirements.txt
-├── ai_engine/
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── config.py
-│   ├── coin_selector.py
-│   ├── copilot_sdk.py
-│   ├── github_oauth_service.py
-│   ├── llm_advisor.py
-│   ├── market_analyzer.py
-│   ├── news_analyzer.py
-│   ├── scheduler.py
-│   └── strategy_generator.py
-├── data_engine/
-│   ├── __init__.py
-│   ├── candle_fetcher.py
-│   ├── indicators.py
-│   └── websocket_client.py
-├── logs/
-├── scripts/
-│   ├── apply_env_to_config.py
-│   ├── bootstrap_files.py
-│   └── run_stack.py
-├── ui_server/
-│   ├── __init__.py
-│   ├── main.py
-│   ├── static/
-│   │   └── styles.css
-│   └── templates/
-│       └── index.html
-└── user_data/
-    ├── ai_strategy.json
-    ├── config.json
-    ├── github_oauth_token.json
-    ├── pairlist.json
-    ├── signals.json
-    ├── data/
-    └── strategies/
-        └── AIStrategy.py
-```
+- Added an **"autonomous" meta-strategy**: the engine can evaluate multiple candidate strategies per pair and automatically pick the best-fitting setup each cycle. Configure it in `user_data/trading_strategies.json` and enable it via the dashboard or API.
+- Signal engine and strategy manager updates: `ai_engine/signal_engine.py` and `ai_engine/strategy_manager.py` now support autonomous candidate evaluation, scoring, and metadata tagging so analytics and TP/SL resolution remain accurate.
+- UI improvements: `ui_server/main.py` and `ui_server/templates/index.html` now expose autonomous metadata, use cache-busting for strategy lists, and force server-side strategy reloads to avoid stale in-process config.
+- Trade risk resolution: paper trades and recorded positions use the selected underlying strategy's TP/SL via logic in `ui_server/main.py`.
+- MCP helper tools: `mcp_server/server.py` exposes useful MCP tools (portfolio, signal scan, paper trade helpers) for remote inspection and integrations.
+- Added a repository `.gitignore` (ignores venvs, logs, `user_data/`, DB files, caches, and common editor files).
 
-## Key Features
+If you updated files manually, double-check `user_data/trading_strategies.json` to confirm the `autonomous` profile and candidate list.
 
-- Coinbase + Freqtrade execution engine.
-- Paper/live mode support.
-- 1-minute scalp-oriented AI loop.
-- AI modules for coin discovery, indicators, sentiment, and signal generation.
-- GitHub OAuth login flow in UI.
-- GitHub Device Code OAuth flow (TypeScript-style action API):
-  - `check-auth`
-  - `authenticate`
-  - `poll-token`
-  - `clear-auth`
-- Copilot/GitHub Models-backed AI adjustments via `ai_engine/copilot_sdk.py`.
-- Dashboard UI with important info:
-  - mode (paper/live)
-  - daily PnL ratio
-  - risk status
-  - selected pairs
-  - latest signals
-  - recent AI decisions
-- Embedded chat widget with streaming AI responses.
-  - Plain model ids (for example `gpt-4`, `gpt-4o`) route to `api.githubcopilot.com` (TS-style).
-  - Provider-prefixed model ids (for example `openai/gpt-4o`) route to GitHub Models.
-- Risk caps:
-  - stop new entries at daily loss <= 1%
-  - stop new entries at daily profit >= 5%
+## Quickstart — install & run
 
-## Install
+Prerequisites
+- Python 3.10+ (some optional components such as the `mcp` package require Python >=3.10)
+- Git
+- Optional: Docker (if you containerize freqtrade) and `freqtrade` installed for live/backtest execution
+
+1) Clone and prepare a virtual environment
 
 ```bash
-python3.11 -m venv .venv
+git clone <your-repo-url> TradingBot
+cd TradingBot
+python3 -m venv .venv
 source .venv/bin/activate
+pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+2) Optional: install `freqtrade` (needed to run the full trading stack)
+
+```bash
 pip install "freqtrade[all]"
 ```
 
-## Environment
+3) Optional: install the MCP package to run `mcp_server` HTTP transport
 
 ```bash
-cp .env.example .env
+pip install mcp
 ```
 
-Required for trading:
-- `COINBASE_KEY`
-- `COINBASE_SECRET`
-- `COINBASE_PASSPHRASE`
-
-Required for GitHub OAuth + Copilot integration:
-- `GITHUB_CLIENT_ID`
-- `GITHUB_CLIENT_SECRET`
-- `GITHUB_OAUTH_REDIRECT_URI` (default: `http://127.0.0.1:8090/auth/github/callback`)
-
-Optional:
-- `GITHUB_TOKEN` (fallback if OAuth not connected in UI)
-- `GITHUB_MODELS_MODEL` (default: `openai/gpt-4.1-mini`)
-- `OPENAI_API_KEY` (secondary fallback provider)
-
-## GitHub OAuth App Setup
-
-1. In GitHub settings, create an OAuth App.
-2. Set homepage URL to your local app URL (for example `http://127.0.0.1:8090`).
-3. Set Authorization callback URL to `http://127.0.0.1:8090/auth/github/callback`.
-4. Put client ID/secret in `.env`.
-
-## Device OAuth API (TS-Compatible)
-
-`POST /api/copilot/auth` with JSON action payload:
-
-- `{"action":"check-auth"}`
-- `{"action":"authenticate"}`
-- `{"action":"poll-token","deviceCode":"...","interval":5,"expiresIn":900}`
-- `{"action":"clear-auth"}`
-- Optional blocking poll: `{"action":"poll-token","deviceCode":"...","wait":true}`
-
-This mirrors your existing TypeScript action-driven auth contract.
-
-## Initialize
+4) Initialize example data and config
 
 ```bash
 python scripts/apply_env_to_config.py
 python scripts/bootstrap_files.py
 ```
 
-## Run
+5) Configure secrets and API keys
 
-### Run AI + Freqtrade (paper)
+- Copy `.env.example` to `.env` and set required environment variables (COINBASE, GitHub OAuth, optional OPENAI keys, etc.). The UI GitHub OAuth callback defaults to `http://127.0.0.1:8090/auth/github/callback`.
+- Check `user_data/config.json` for `dry_run` mode, pair whitelist, and Freqtrade config values.
 
-```bash
-python scripts/run_stack.py --mode paper
-```
+6) Start services
 
-### Run AI + Freqtrade + UI
+- Run the full stack (AI scheduler + Freqtrade + optional UI):
 
 ```bash
 python scripts/run_stack.py --mode paper --with-ui
 ```
 
-Dashboard URL:
-- `http://127.0.0.1:8090`
-
-OAuth UI flow:
-1. Click `Start Device Flow`
-2. Click `Open Verify Page` and enter displayed `User Code`
-3. Use `Poll Once` or `Start Auto Poll` until status becomes authenticated
-4. Use `Clear Auth` to reset tokens
-
-### Run only UI
+- Run the UI only (FastAPI dashboard on :8090):
 
 ```bash
-python -m ui_server.main
+.venv/bin/python -m ui_server.main
+# or background
+nohup .venv/bin/python -m ui_server.main >> logs/ui_stdout.log 2>&1 &
 ```
 
-### Run only AI scheduler
+- Run the AI scheduler only:
 
 ```bash
-python -m ai_engine.scheduler
+.venv/bin/python -m ai_engine
+# (module entrypoint runs the scheduler)
 ```
 
-One-shot scheduler:
+- Run the MCP server (optional HTTP transport):
 
 ```bash
-python -m ai_engine.scheduler --once
+.venv/bin/python -m mcp_server.server --transport http --port 8091
 ```
 
-## Switch Paper / Live
+7) Dashboard
 
-- Paper: `python scripts/run_stack.py --mode paper`
-- Live: `python scripts/run_stack.py --mode live`
+Open the dashboard at: http://127.0.0.1:8090
 
-Or manually set `"dry_run": true/false` in `user_data/config.json`.
+8) Enabling the autonomous strategy
 
-## Important Notes
+- Edit `user_data/trading_strategies.json` to review the `autonomous` profile and candidate list.
+- Switch active strategy via the dashboard or the API (example):
 
-- The AI provider path used by this project is GitHub Models endpoint (`https://models.github.ai/inference/chat/completions`) with a GitHub-authenticated token.
-- OAuth token from UI is stored at `user_data/github_oauth_token.json` for AI module reuse.
-- This is an MVP and not financial advice.
+```bash
+curl -X POST -H "Content-Type: application/json" -d '{"strategy":"autonomous"}' http://127.0.0.1:8090/api/strategy/switch
+```
+
+Note: UI fetches are cache-busted by default, and the server reloads strategy config on relevant endpoints to avoid stale results.
+
+## Logs & troubleshooting
+
+- UI stdout / errors: `logs/ui_stdout.log`
+- AI engine & scan logs: `logs/ai_engine.log`
+- Agent scheduler activity: `logs/agent_activity.log`
+
+If you see mismatched or missing strategy entries in the UI, try a hard reload (clear browser cache) or append a timestamp query param to the request. If an endpoint returns HTTP 500 (e.g., `/api/autonomous/run`), check the logs above for the full stack trace.
+
+## Important files to review
+
+- Config & strategies: `user_data/trading_strategies.json`, `user_data/config.json`
+- Core AI engine: `ai_engine/signal_engine.py`, `ai_engine/strategy_manager.py`, `ai_engine/scheduler.py`
+- Dashboard: `ui_server/main.py`, `ui_server/templates/index.html`
+- MCP tools: `mcp_server/server.py`
+
+## Notes and safety
+
+This project is an experimental educational tool and not financial advice. Use paper mode for testing. Review and verify any live trading configuration before enabling real funds.
+
+## Contributing
+
+Please open PRs against the `main` branch. Run the stack locally and include logs or a reproducible test when submitting behavior changes.
